@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using SmartHomeSimulator.Core;
+using SmartHomeSimulator.Core.Automation;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
@@ -10,16 +11,21 @@ public class MainViewModel : ViewModelBase
     private const int MaxEventLogEntries = 50;
 
     private readonly SmartHome _home;
+    private readonly AutomationEngine _engine;
     private readonly HashSet<Guid> _subscribedSensorIds = [];
     private Room? _selectedRoom;
     private string _newRoomName = string.Empty;
     private string _newLightName = string.Empty;
+    private string _newAirConditionerName = string.Empty;
     private string _newTemperatureSensorName = string.Empty;
     private string _newMotionSensorName = string.Empty;
 
     public MainViewModel()
     {
         _home = new SmartHome("Умный дом");
+        _engine = new AutomationEngine();
+        _engine.RuleExecuted += OnRuleExecuted;
+        Automation = new AutomationViewModel(_engine);
         Rooms = [];
         Devices = [];
         EventLog = [];
@@ -27,6 +33,9 @@ public class MainViewModel : ViewModelBase
         AddLightCommand = new RelayCommand(
             AddLight,
             () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewLightName));
+        AddAirConditionerCommand = new RelayCommand(
+            AddAirConditioner,
+            () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewAirConditionerName));
         AddTemperatureSensorCommand = new RelayCommand(
             AddTemperatureSensor,
             () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewTemperatureSensorName));
@@ -36,6 +45,8 @@ public class MainViewModel : ViewModelBase
     }
 
     public string HomeName => _home.Name;
+
+    public AutomationViewModel Automation { get; }
 
     public ObservableCollection<Room> Rooms { get; }
 
@@ -56,6 +67,7 @@ public class MainViewModel : ViewModelBase
             _selectedRoom = value;
             OnPropertyChanged();
             RefreshDevices();
+            Automation.UpdateRoom(value);
         }
     }
 
@@ -85,6 +97,21 @@ public class MainViewModel : ViewModelBase
             }
 
             _newLightName = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string NewAirConditionerName
+    {
+        get => _newAirConditionerName;
+        set
+        {
+            if (_newAirConditionerName == value)
+            {
+                return;
+            }
+
+            _newAirConditionerName = value;
             OnPropertyChanged();
         }
     }
@@ -123,6 +150,8 @@ public class MainViewModel : ViewModelBase
 
     public ICommand AddLightCommand { get; }
 
+    public ICommand AddAirConditionerCommand { get; }
+
     public ICommand AddTemperatureSensorCommand { get; }
 
     public ICommand AddMotionSensorCommand { get; }
@@ -147,6 +176,21 @@ public class MainViewModel : ViewModelBase
         SelectedRoom.AddDevice(light);
         Devices.Add(new LightDeviceViewModel(light));
         NewLightName = string.Empty;
+        Automation.RefreshDeviceOptions();
+    }
+
+    private void AddAirConditioner()
+    {
+        if (SelectedRoom is null)
+        {
+            return;
+        }
+
+        var airConditioner = new AirConditionerDevice(NewAirConditionerName);
+        SelectedRoom.AddDevice(airConditioner);
+        Devices.Add(new AirConditionerDeviceViewModel(airConditioner));
+        NewAirConditionerName = string.Empty;
+        Automation.RefreshDeviceOptions();
     }
 
     private void AddTemperatureSensor()
@@ -161,6 +205,7 @@ public class MainViewModel : ViewModelBase
         SubscribeSensor(SelectedRoom, sensor);
         Devices.Add(new TemperatureSensorViewModel(sensor));
         NewTemperatureSensorName = string.Empty;
+        Automation.RefreshDeviceOptions();
     }
 
     private void AddMotionSensor()
@@ -175,10 +220,19 @@ public class MainViewModel : ViewModelBase
         SubscribeSensor(SelectedRoom, sensor);
         Devices.Add(new MotionSensorViewModel(sensor));
         NewMotionSensorName = string.Empty;
+        Automation.RefreshDeviceOptions();
     }
 
     private void RefreshDevices()
     {
+        foreach (var viewModel in Devices.ToList())
+        {
+            if (viewModel is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+        }
+
         Devices.Clear();
 
         if (SelectedRoom is null)
@@ -192,6 +246,9 @@ public class MainViewModel : ViewModelBase
             {
                 case LightDevice light:
                     Devices.Add(new LightDeviceViewModel(light));
+                    break;
+                case AirConditionerDevice airConditioner:
+                    Devices.Add(new AirConditionerDeviceViewModel(airConditioner));
                     break;
                 case TemperatureSensor temperatureSensor:
                     SubscribeSensor(SelectedRoom, temperatureSensor);
@@ -225,6 +282,24 @@ public class MainViewModel : ViewModelBase
         sensor.MotionChanged += (_, args) => AppendMotionEvent(room, sensor, args);
     }
 
+    private void OnRuleExecuted(object? sender, RuleExecutedEventArgs args)
+    {
+        var room = FindRoom(args.Rule.Source);
+        var time = args.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        var target = args.Rule.Target as Device;
+        var deviceKind = target switch
+        {
+            AirConditionerDevice => "кондиционер",
+            LightDevice => "лампа",
+            _ => "устройство"
+        };
+        var deviceName = target?.Name ?? "устройство";
+        var result = DescribePowerResult(target, args.Rule.Action);
+        var roomName = room?.Name ?? "—";
+        AppendEvent(
+            $"{time} | {roomName} | Правило «{args.Rule.Name}»: {deviceKind} «{deviceName}» {result}");
+    }
+
     private void AppendTemperatureEvent(
         Room room,
         TemperatureSensor sensor,
@@ -242,8 +317,9 @@ public class MainViewModel : ViewModelBase
         SensorReadingChangedEventArgs<bool> args)
     {
         var time = args.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        var current = args.CurrentValue ? "движение обнаружено" : "нет движения";
-        AppendEvent($"{time} | {room.Name} | {sensor.Name}: {current}");
+        var previous = DescribeMotion(args.PreviousValue);
+        var current = DescribeMotion(args.CurrentValue);
+        AppendEvent($"{time} | {room.Name} | {sensor.Name}: {previous} → {current}");
     }
 
     private void AppendEvent(string message)
@@ -254,6 +330,35 @@ public class MainViewModel : ViewModelBase
         {
             EventLog.RemoveAt(EventLog.Count - 1);
         }
+    }
+
+    private Room? FindRoom(Device device)
+    {
+        foreach (var room in _home.Rooms)
+        {
+            if (room.Devices.Any(existing => existing.Id == device.Id))
+            {
+                return room;
+            }
+        }
+
+        return null;
+    }
+
+    private static string DescribePowerResult(Device? target, AutomationAction action)
+    {
+        var turnedOn = action == AutomationAction.TurnOn;
+        if (target is LightDevice)
+        {
+            return turnedOn ? "включена" : "выключена";
+        }
+
+        return turnedOn ? "включён" : "выключен";
+    }
+
+    private static string DescribeMotion(bool detected)
+    {
+        return detected ? "движение обнаружено" : "нет движения";
     }
 
     private static string FormatTemperature(double temperature)

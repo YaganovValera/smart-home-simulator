@@ -6,12 +6,14 @@
         xmlns:vm="clr-namespace:SmartHomeSimulator.App.ViewModels"
         mc:Ignorable="d"
         Title="Симулятор умного дома"
-        Height="720"
-        Width="900">
+        Height="780"
+        Width="980">
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+
         <DataTemplate DataType="{x:Type vm:LightDeviceViewModel}">
             <Border Padding="8" Margin="0,0,0,8">
                 <StackPanel>
@@ -47,6 +49,47 @@
                                 TickFrequency="1"
                                 IsSnapToTickEnabled="True"
                                 Value="{Binding Brightness}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:AirConditionerDeviceViewModel}">
+            <Border Padding="8" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                        <Button Padding="8,4"
+                                Command="{Binding TurnOnCommand}"
+                                Content="Включить" />
+                        <Button Margin="8,0,0,0"
+                                Padding="8,4"
+                                Command="{Binding TurnOffCommand}"
+                                Content="Выключить" />
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Выключен" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                            <Setter Property="Text" Value="Включён" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock Margin="0,8,0,0" Text="Целевая температура" />
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Width="32"
+                                   Text="{Binding TargetTemperature}" />
+                        <Slider Minimum="16"
+                                Maximum="30"
+                                TickFrequency="1"
+                                SmallChange="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding TargetTemperature}" />
                     </DockPanel>
                 </StackPanel>
             </Border>
@@ -128,32 +171,124 @@
                      SelectedItem="{Binding SelectedRoom}" />
         </DockPanel>
 
-        <DockPanel Grid.Column="2">
-            <TextBlock DockPanel.Dock="Top"
-                       Margin="0,0,0,4"
-                       FontWeight="SemiBold"
-                       Text="Устройства выбранной комнаты" />
-            <StackPanel DockPanel.Dock="Bottom">
-                <TextBox Text="{Binding NewLightName, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Margin="0,8,0,8"
-                        Padding="8,4"
-                        Command="{Binding AddLightCommand}"
-                        Content="Добавить лампу" />
-                <TextBox Text="{Binding NewTemperatureSensorName, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Margin="0,8,0,8"
-                        Padding="8,4"
-                        Command="{Binding AddTemperatureSensorCommand}"
-                        Content="Добавить датчик температуры" />
-                <TextBox Text="{Binding NewMotionSensorName, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Margin="0,8,0,0"
-                        Padding="8,4"
-                        Command="{Binding AddMotionSensorCommand}"
-                        Content="Добавить датчик движения" />
-            </StackPanel>
-            <ListBox Margin="0,0,0,8"
-                     HorizontalContentAlignment="Stretch"
-                     ItemsSource="{Binding Devices}" />
-        </DockPanel>
+        <TabControl Grid.Column="2">
+            <TabItem Header="Устройства">
+                <DockPanel Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBox Text="{Binding NewLightName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Margin="0,8,0,8"
+                                Padding="8,4"
+                                Command="{Binding AddLightCommand}"
+                                Content="Добавить лампу" />
+                        <TextBox Text="{Binding NewAirConditionerName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Margin="0,8,0,8"
+                                Padding="8,4"
+                                Command="{Binding AddAirConditionerCommand}"
+                                Content="Добавить кондиционер" />
+                        <TextBox Text="{Binding NewTemperatureSensorName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Margin="0,8,0,8"
+                                Padding="8,4"
+                                Command="{Binding AddTemperatureSensorCommand}"
+                                Content="Добавить датчик температуры" />
+                        <TextBox Text="{Binding NewMotionSensorName, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Margin="0,8,0,0"
+                                Padding="8,4"
+                                Command="{Binding AddMotionSensorCommand}"
+                                Content="Добавить датчик движения" />
+                    </StackPanel>
+                    <ListBox Margin="0,0,0,8"
+                             HorizontalContentAlignment="Stretch"
+                             ItemsSource="{Binding Devices}" />
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Автоматизация">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Название правила" />
+                            <TextBox Margin="0,4,0,8"
+                                     Text="{Binding Automation.RuleName, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Датчик" />
+                            <ComboBox Margin="0,4,0,8"
+                                      DisplayMemberPath="Label"
+                                      ItemsSource="{Binding Automation.Sensors}"
+                                      SelectedItem="{Binding Automation.SelectedSensor}" />
+                            <TextBlock Text="Условие" />
+                            <ComboBox Margin="0,4,0,8"
+                                      DisplayMemberPath="Label"
+                                      ItemsSource="{Binding Automation.Conditions}"
+                                      SelectedItem="{Binding Automation.SelectedCondition}" />
+                            <StackPanel Margin="0,0,0,8"
+                                        Visibility="{Binding Automation.IsTemperatureThresholdVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="Порог температуры" />
+                                <DockPanel Margin="0,4,0,0">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               Width="48"
+                                               Text="{Binding Automation.Threshold, StringFormat={}{0:0.0}}" />
+                                    <Slider Minimum="-20"
+                                            Maximum="50"
+                                            TickFrequency="0.5"
+                                            SmallChange="0.5"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding Automation.Threshold}" />
+                                </DockPanel>
+                            </StackPanel>
+                            <TextBlock Text="Управляемое устройство" />
+                            <ComboBox Margin="0,4,0,8"
+                                      DisplayMemberPath="Label"
+                                      ItemsSource="{Binding Automation.Targets}"
+                                      SelectedItem="{Binding Automation.SelectedTarget}" />
+                            <TextBlock Text="Действие" />
+                            <ComboBox Margin="0,4,0,8"
+                                      DisplayMemberPath="Label"
+                                      ItemsSource="{Binding Automation.Actions}"
+                                      SelectedItem="{Binding Automation.SelectedAction}" />
+                            <TextBlock Foreground="Firebrick"
+                                       Text="{Binding Automation.ErrorMessage}"
+                                       TextWrapping="Wrap" />
+                            <Button Margin="0,8,0,0"
+                                    Padding="8,4"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding Automation.CreateRuleCommand}"
+                                    Content="Создать правило" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <DockPanel Grid.Row="1" Margin="0,8,0,0">
+                        <TextBlock DockPanel.Dock="Top"
+                                   Margin="0,0,0,4"
+                                   FontWeight="SemiBold"
+                                   Text="Правила" />
+                        <ListBox HorizontalContentAlignment="Stretch"
+                                 ItemsSource="{Binding Automation.Rules}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <CheckBox DockPanel.Dock="Left"
+                                                  VerticalAlignment="Center"
+                                                  Content="Активно"
+                                                  IsChecked="{Binding IsEnabled}" />
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Padding="8,4"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding DeleteCommand}"
+                                                Content="Удалить" />
+                                        <StackPanel Margin="8,0,0,0">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
 
         <DockPanel Grid.Row="1"
                    Grid.Column="0"

@@ -3,7 +3,7 @@ using SmartHomeSimulator.Core;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
-public class LightDeviceViewModel : DeviceViewModelBase
+public class LightDeviceViewModel : DeviceViewModelBase, IDisposable
 {
     private readonly LightDevice _device;
 
@@ -11,6 +11,7 @@ public class LightDeviceViewModel : DeviceViewModelBase
         : base(device)
     {
         _device = device;
+        _device.PowerStateChanged += OnPowerStateChanged;
         TurnOnCommand = new RelayCommand(TurnOn);
         TurnOffCommand = new RelayCommand(TurnOff);
     }
@@ -36,15 +37,23 @@ public class LightDeviceViewModel : DeviceViewModelBase
 
     public ICommand TurnOffCommand { get; }
 
+    public void Dispose()
+    {
+        _device.PowerStateChanged -= OnPowerStateChanged;
+    }
+
     private void TurnOn()
     {
         _device.TurnOn();
-        OnPropertyChanged(nameof(IsOn));
     }
 
     private void TurnOff()
     {
         _device.TurnOff();
+    }
+
+    private void OnPowerStateChanged(object? sender, EventArgs e)
+    {
         OnPropertyChanged(nameof(IsOn));
     }
 }
