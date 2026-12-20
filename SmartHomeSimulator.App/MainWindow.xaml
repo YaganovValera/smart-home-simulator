@@ -6,12 +6,100 @@
         xmlns:vm="clr-namespace:SmartHomeSimulator.App.ViewModels"
         mc:Ignorable="d"
         Title="Симулятор умного дома"
-        Height="520"
-        Width="840">
+        Height="720"
+        Width="900">
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:LightDeviceViewModel}">
+            <Border Padding="8" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                        <Button Padding="8,4"
+                                Command="{Binding TurnOnCommand}"
+                                Content="Включить" />
+                        <Button Margin="8,0,0,0"
+                                Padding="8,4"
+                                Command="{Binding TurnOffCommand}"
+                                Content="Выключить" />
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Выключена" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                            <Setter Property="Text" Value="Включена" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <TextBlock Margin="0,8,0,0" Text="Яркость" />
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Width="32"
+                                   Text="{Binding Brightness}" />
+                        <Slider Minimum="0"
+                                Maximum="100"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding Brightness}" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:TemperatureSensorViewModel}">
+            <Border Padding="8" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                    <TextBlock Margin="0,8,0,0">
+                        <Run Text="Температура:" />
+                        <Run Text="{Binding Temperature, Mode=OneWay}" />
+                        <Run Text="°C" />
+                    </TextBlock>
+                    <Slider Margin="0,8,0,0"
+                            Minimum="-20"
+                            Maximum="50"
+                            TickFrequency="0.5"
+                            SmallChange="0.5"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding Temperature}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:MotionSensorViewModel}">
+            <Border Padding="8" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                    <TextBlock Margin="0,8,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="Нет движения" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMotionDetected}" Value="True">
+                                        <Setter Property="Text" Value="Движение обнаружено" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <CheckBox Margin="0,8,0,0"
+                              Content="Имитировать движение"
+                              IsChecked="{Binding IsMotionDetected}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
     <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="180" />
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="2*" />
             <ColumnDefinition Width="12" />
@@ -47,56 +135,35 @@
                        Text="Устройства выбранной комнаты" />
             <StackPanel DockPanel.Dock="Bottom">
                 <TextBox Text="{Binding NewLightName, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Margin="0,8,0,0"
+                <Button Margin="0,8,0,8"
                         Padding="8,4"
                         Command="{Binding AddLightCommand}"
                         Content="Добавить лампу" />
+                <TextBox Text="{Binding NewTemperatureSensorName, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Margin="0,8,0,8"
+                        Padding="8,4"
+                        Command="{Binding AddTemperatureSensorCommand}"
+                        Content="Добавить датчик температуры" />
+                <TextBox Text="{Binding NewMotionSensorName, UpdateSourceTrigger=PropertyChanged}" />
+                <Button Margin="0,8,0,0"
+                        Padding="8,4"
+                        Command="{Binding AddMotionSensorCommand}"
+                        Content="Добавить датчик движения" />
             </StackPanel>
             <ListBox Margin="0,0,0,8"
-                     ItemsSource="{Binding Devices}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Padding="8" Margin="0,0,0,8">
-                            <StackPanel>
-                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
-                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-                                    <Button Padding="8,4"
-                                            Command="{Binding TurnOnCommand}"
-                                            Content="Включить" />
-                                    <Button Margin="8,0,0,0"
-                                            Padding="8,4"
-                                            Command="{Binding TurnOffCommand}"
-                                            Content="Выключить" />
-                                    <TextBlock Margin="12,0,0,0"
-                                               VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Text" Value="Выключена" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                                        <Setter Property="Text" Value="Включена" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                                <TextBlock Margin="0,8,0,0" Text="Яркость" />
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right"
-                                               Width="32"
-                                               Text="{Binding Brightness}" />
-                                    <Slider Minimum="0"
-                                            Maximum="100"
-                                            TickFrequency="1"
-                                            IsSnapToTickEnabled="True"
-                                            Value="{Binding Brightness}" />
-                                </DockPanel>
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                     HorizontalContentAlignment="Stretch"
+                     ItemsSource="{Binding Devices}" />
+        </DockPanel>
+
+        <DockPanel Grid.Row="1"
+                   Grid.Column="0"
+                   Grid.ColumnSpan="3"
+                   Margin="0,12,0,0">
+            <TextBlock DockPanel.Dock="Top"
+                       Margin="0,0,0,4"
+                       FontWeight="SemiBold"
+                       Text="Журнал событий" />
+            <ListBox ItemsSource="{Binding EventLog}" />
         </DockPanel>
     </Grid>
 </Window>

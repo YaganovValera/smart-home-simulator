@@ -3,18 +3,17 @@ using SmartHomeSimulator.Core;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
-public class LightDeviceViewModel : ViewModelBase
+public class LightDeviceViewModel : DeviceViewModelBase
 {
     private readonly LightDevice _device;
 
     public LightDeviceViewModel(LightDevice device)
+        : base(device)
     {
         _device = device;
         TurnOnCommand = new RelayCommand(TurnOn);
         TurnOffCommand = new RelayCommand(TurnOff);
     }
-
-    public string Name => _device.Name;
 
     public bool IsOn => _device.IsOn;
 
