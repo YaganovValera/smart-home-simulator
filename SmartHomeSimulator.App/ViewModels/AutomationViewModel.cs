@@ -29,7 +29,7 @@ public class AutomationViewModel : ViewModelBase
             new AutomationActionOption(AutomationAction.TurnOn, "Включить"),
             new AutomationActionOption(AutomationAction.TurnOff, "Выключить")
         ];
-        CreateRuleCommand = new RelayCommand(CreateRule);
+        CreateRuleCommand = new RelayCommand(CreateRule, () => _room is not null);
     }
 
     public ObservableCollection<AutomationDeviceOption> Sensors { get; }
@@ -201,6 +201,15 @@ public class AutomationViewModel : ViewModelBase
         SelectedTarget = Targets.FirstOrDefault(option => option.Device.Id == targetId);
     }
 
+    public void RefreshDeviceNames()
+    {
+        RefreshDeviceOptions();
+        foreach (var rule in Rules)
+        {
+            rule.RefreshSummary();
+        }
+    }
+
     private void CreateRule()
     {
         try
@@ -274,7 +283,7 @@ public class AutomationViewModel : ViewModelBase
         }
     }
 
-    private void RefreshDisplayedRules()
+    public void RefreshDisplayedRules()
     {
         Rules.Clear();
         if (_room is null)
@@ -290,6 +299,17 @@ public class AutomationViewModel : ViewModelBase
                 Rules.Add(new AutomationRuleViewModel(rule, DeleteRule));
             }
         }
+    }
+
+    public void ClearDraft()
+    {
+        RuleName = string.Empty;
+        ErrorMessage = string.Empty;
+        SelectedSensor = null;
+        SelectedCondition = null;
+        SelectedTarget = null;
+        SelectedAction = null;
+        Threshold = TemperatureSensor.DefaultTemperature;
     }
 
     private void RebuildConditions()

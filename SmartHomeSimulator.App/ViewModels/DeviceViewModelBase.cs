@@ -9,7 +9,13 @@ public abstract class DeviceViewModelBase : ViewModelBase
         Device = device;
     }
 
-    protected Device Device { get; }
+    protected internal Device Device { get; }
 
     public string Name => Device.Name;
+
+    internal void Rename(string name)
+    {
+        Device.Rename(name);
+        OnPropertyChanged(nameof(Name));
+    }
 }

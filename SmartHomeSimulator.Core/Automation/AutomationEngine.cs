@@ -41,6 +41,16 @@ public class AutomationEngine
         _rules.Remove(rule);
     }
 
+    public void RemoveRulesForDevice(Guid deviceId)
+    {
+        var rules = _rules.Where(rule => rule.Source.Id == deviceId || (rule.Target as Device)?.Id == deviceId)
+            .ToArray();
+        foreach (var rule in rules)
+        {
+            RemoveRule(rule.Id);
+        }
+    }
+
     private void OnRuleActionExecuted(object? sender, EventArgs e)
     {
         if (sender is not AutomationRule rule)

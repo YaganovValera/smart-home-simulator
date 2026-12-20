@@ -12,7 +12,6 @@ public class AutomationRuleViewModel : ViewModelBase
     public AutomationRuleViewModel(AutomationRule rule, Action<AutomationRule> delete)
     {
         _rule = rule;
-        Summary = BuildSummary(rule);
         DeleteCommand = new RelayCommand(() => delete(rule));
     }
 
@@ -20,7 +19,12 @@ public class AutomationRuleViewModel : ViewModelBase
 
     public string Name => _rule.Name;
 
-    public string Summary { get; }
+    public string Summary => BuildSummary(_rule);
+
+    internal void RefreshSummary()
+    {
+        OnPropertyChanged(nameof(Summary));
+    }
 
     public bool IsEnabled
     {

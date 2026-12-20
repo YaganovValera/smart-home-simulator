@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows;
 using System.Windows.Input;
 using SmartHomeSimulator.Core;
 using SmartHomeSimulator.Core.Automation;
@@ -11,9 +12,11 @@ public class MainViewModel : ViewModelBase
     private const int MaxEventLogEntries = 50;
 
     private readonly SmartHome _home;
-    private readonly AutomationEngine _engine;
-    private readonly HashSet<Guid> _subscribedSensorIds = [];
     private Room? _selectedRoom;
+    private DeviceViewModelBase? _selectedDevice;
+    private object? _renameTarget;
+    private string _renameName = string.Empty;
+    private string _renameError = string.Empty;
     private string _newRoomName = string.Empty;
     private string _newLightName = string.Empty;
     private string _newAirConditionerName = string.Empty;
@@ -23,9 +26,8 @@ public class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         _home = new SmartHome("Умный дом");
-        _engine = new AutomationEngine();
-        _engine.RuleExecuted += OnRuleExecuted;
-        Automation = new AutomationViewModel(_engine);
+        _home.Automation.RuleExecuted += OnRuleExecuted;
+        Automation = new AutomationViewModel(_home.Automation);
         Rooms = [];
         Devices = [];
         EventLog = [];
@@ -42,6 +44,14 @@ public class MainViewModel : ViewModelBase
         AddMotionSensorCommand = new RelayCommand(
             AddMotionSensor,
             () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewMotionSensorName));
+        RenameRoomCommand = new RelayCommand(
+            () => BeginRename(SelectedRoom, SelectedRoom?.Name), () => SelectedRoom is not null);
+        RemoveRoomCommand = new RelayCommand(RemoveRoom, () => SelectedRoom is not null);
+        RenameDeviceCommand = new RelayCommand(
+            () => BeginRename(SelectedDevice, SelectedDevice?.Name), () => SelectedDevice is not null);
+        RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => SelectedDevice is not null);
+        SaveRenameCommand = new RelayCommand(SaveRename, () => _renameTarget is not null);
+        CancelRenameCommand = new RelayCommand(CancelRename, () => _renameTarget is not null);
     }
 
     public string HomeName => _home.Name;
@@ -65,9 +75,62 @@ public class MainViewModel : ViewModelBase
             }
 
             _selectedRoom = value;
+            CancelRename();
+            SelectedDevice = null;
             OnPropertyChanged();
             RefreshDevices();
             Automation.UpdateRoom(value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public DeviceViewModelBase? SelectedDevice
+    {
+        get => _selectedDevice;
+        set
+        {
+            if (_selectedDevice == value)
+            {
+                return;
+            }
+
+            _selectedDevice = value;
+            if (IsRenamingDevice)
+            {
+                CancelRename();
+            }
+
+            OnPropertyChanged();
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public bool IsRenamingRoom => _renameTarget is Room;
+
+    public bool IsRenamingDevice => _renameTarget is DeviceViewModelBase;
+
+    public string RenameName
+    {
+        get => _renameName;
+        set
+        {
+            if (_renameName == value)
+            {
+                return;
+            }
+
+            _renameName = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string RenameError
+    {
+        get => _renameError;
+        private set
+        {
+            _renameError = value;
+            OnPropertyChanged();
         }
     }
 
@@ -156,6 +219,115 @@ public class MainViewModel : ViewModelBase
 
     public ICommand AddMotionSensorCommand { get; }
 
+    public ICommand RenameRoomCommand { get; }
+
+    public ICommand RemoveRoomCommand { get; }
+
+    public ICommand RenameDeviceCommand { get; }
+
+    public ICommand RemoveDeviceCommand { get; }
+
+    public ICommand SaveRenameCommand { get; }
+
+    public ICommand CancelRenameCommand { get; }
+
+    private void BeginRename(object? target, string? name)
+    {
+        _renameTarget = target;
+        RenameName = name ?? string.Empty;
+        RenameError = string.Empty;
+        OnPropertyChanged(nameof(IsRenamingRoom));
+        OnPropertyChanged(nameof(IsRenamingDevice));
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void CancelRename()
+    {
+        BeginRename(null, null);
+    }
+
+    private void SaveRename()
+    {
+        try
+        {
+            switch (_renameTarget)
+            {
+                case Room room:
+                    var oldRoomName = room.Name;
+                    room.Rename(RenameName);
+                    AppendManagementEvent($"Комната «{oldRoomName}» переименована в «{room.Name}»");
+                    break;
+                case DeviceViewModelBase device:
+                    var oldDeviceName = device.Name;
+                    device.Rename(RenameName);
+                    Automation.RefreshDeviceNames();
+                    AppendManagementEvent(
+                        $"{SelectedRoom?.Name} | Устройство «{oldDeviceName}» переименовано в «{device.Name}»");
+                    break;
+            }
+
+            CancelRename();
+        }
+        catch (ArgumentException exception)
+        {
+            RenameError = exception.Message;
+        }
+    }
+
+    private void RemoveRoom()
+    {
+        var room = SelectedRoom;
+        if (room is null || !ConfirmRemoval(
+                $"Удалить комнату «{room.Name}»? Её устройства и связанные правила будут удалены."))
+        {
+            return;
+        }
+
+        var devices = room.Devices.ToArray();
+        _home.RemoveRoom(room.Id);
+        foreach (var device in devices)
+        {
+            UnsubscribeSensor(device);
+        }
+
+        Rooms.Remove(room);
+        SelectedRoom = Rooms.FirstOrDefault();
+        Automation.ClearDraft();
+        AppendManagementEvent($"Комната «{room.Name}» удалена");
+    }
+
+    private void RemoveDevice()
+    {
+        var room = SelectedRoom;
+        var viewModel = SelectedDevice;
+        if (room is null || viewModel is null || !ConfirmRemoval(
+                $"Удалить устройство «{viewModel.Name}»? Связанные правила будут удалены."))
+        {
+            return;
+        }
+
+        _home.RemoveDevice(room.Id, viewModel.Device.Id);
+        UnsubscribeSensor(viewModel.Device);
+        (viewModel as IDisposable)?.Dispose();
+        SelectedDevice = null;
+        Devices.Remove(viewModel);
+        Automation.RefreshDeviceOptions();
+        Automation.RefreshDisplayedRules();
+        AppendManagementEvent($"{room.Name} | Устройство «{viewModel.Name}» удалено");
+    }
+
+    private static bool ConfirmRemoval(string message)
+    {
+        return MessageBox.Show(message, "Подтверждение удаления", MessageBoxButton.YesNo,
+            MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+    }
+
+    private void AppendManagementEvent(string message)
+    {
+        var time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        AppendEvent($"{time} | {message}");
+    }
+
     private void AddRoom()
     {
         var room = new Room(NewRoomName);
@@ -202,7 +374,7 @@ public class MainViewModel : ViewModelBase
 
         var sensor = new TemperatureSensor(NewTemperatureSensorName);
         SelectedRoom.AddDevice(sensor);
-        SubscribeSensor(SelectedRoom, sensor);
+        sensor.TemperatureChanged += OnTemperatureChanged;
         Devices.Add(new TemperatureSensorViewModel(sensor));
         NewTemperatureSensorName = string.Empty;
         Automation.RefreshDeviceOptions();
@@ -217,7 +389,7 @@ public class MainViewModel : ViewModelBase
 
         var sensor = new MotionSensor(NewMotionSensorName);
         SelectedRoom.AddDevice(sensor);
-        SubscribeSensor(SelectedRoom, sensor);
+        sensor.MotionChanged += OnMotionChanged;
         Devices.Add(new MotionSensorViewModel(sensor));
         NewMotionSensorName = string.Empty;
         Automation.RefreshDeviceOptions();
@@ -251,35 +423,42 @@ public class MainViewModel : ViewModelBase
                     Devices.Add(new AirConditionerDeviceViewModel(airConditioner));
                     break;
                 case TemperatureSensor temperatureSensor:
-                    SubscribeSensor(SelectedRoom, temperatureSensor);
                     Devices.Add(new TemperatureSensorViewModel(temperatureSensor));
                     break;
                 case MotionSensor motionSensor:
-                    SubscribeSensor(SelectedRoom, motionSensor);
                     Devices.Add(new MotionSensorViewModel(motionSensor));
                     break;
             }
         }
     }
 
-    private void SubscribeSensor(Room room, TemperatureSensor sensor)
+    private void UnsubscribeSensor(Device device)
     {
-        if (!_subscribedSensorIds.Add(sensor.Id))
+        switch (device)
         {
-            return;
+            case TemperatureSensor temperatureSensor:
+                temperatureSensor.TemperatureChanged -= OnTemperatureChanged;
+                break;
+            case MotionSensor motionSensor:
+                motionSensor.MotionChanged -= OnMotionChanged;
+                break;
         }
-
-        sensor.TemperatureChanged += (_, args) => AppendTemperatureEvent(room, sensor, args);
     }
 
-    private void SubscribeSensor(Room room, MotionSensor sensor)
+    private void OnTemperatureChanged(object? sender, SensorReadingChangedEventArgs<double> args)
     {
-        if (!_subscribedSensorIds.Add(sensor.Id))
+        if (sender is TemperatureSensor sensor && FindRoom(sensor) is { } room)
         {
-            return;
+            AppendTemperatureEvent(room, sensor, args);
         }
+    }
 
-        sensor.MotionChanged += (_, args) => AppendMotionEvent(room, sensor, args);
+    private void OnMotionChanged(object? sender, SensorReadingChangedEventArgs<bool> args)
+    {
+        if (sender is MotionSensor sensor && FindRoom(sensor) is { } room)
+        {
+            AppendMotionEvent(room, sensor, args);
+        }
     }
 
     private void OnRuleExecuted(object? sender, RuleExecutedEventArgs args)

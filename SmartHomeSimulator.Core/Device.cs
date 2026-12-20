@@ -10,7 +10,12 @@ public abstract class Device
 
     public Guid Id { get; }
 
-    public string Name { get; }
+    public string Name { get; private set; }
+
+    public void Rename(string name)
+    {
+        Name = ValidateName(name);
+    }
 
     private static string ValidateName(string name)
     {
