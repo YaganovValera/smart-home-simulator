@@ -7,7 +7,12 @@ public class AirConditionerDevice : Device, ISwitchable
     public const int DefaultTargetTemperature = 23;
 
     public AirConditionerDevice(string name)
-        : base(name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal AirConditionerDevice(Guid id, string name)
+        : base(id, name)
     {
         IsOn = false;
         TargetTemperature = DefaultTargetTemperature;

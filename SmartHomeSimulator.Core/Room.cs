@@ -7,9 +7,14 @@ public class Room : INotifyPropertyChanged
     private readonly List<Device> _devices = [];
 
     public Room(string name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal Room(Guid id, string name)
     {
         Name = ValidateName(name);
-        Id = Guid.NewGuid();
+        Id = id;
     }
 
     public Guid Id { get; }

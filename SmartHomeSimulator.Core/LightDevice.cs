@@ -7,7 +7,12 @@ public class LightDevice : Device, ISwitchable
     public const int DefaultBrightness = 100;
 
     public LightDevice(string name)
-        : base(name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal LightDevice(Guid id, string name)
+        : base(id, name)
     {
         IsOn = false;
         Brightness = DefaultBrightness;

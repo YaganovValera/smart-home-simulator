@@ -3,7 +3,12 @@ namespace SmartHomeSimulator.Core;
 public class MotionSensor : Device
 {
     public MotionSensor(string name)
-        : base(name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal MotionSensor(Guid id, string name)
+        : base(id, name)
     {
         IsMotionDetected = false;
     }

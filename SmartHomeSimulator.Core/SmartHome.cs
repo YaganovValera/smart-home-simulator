@@ -7,6 +7,11 @@ public class SmartHome
     private readonly List<Room> _rooms = [];
 
     public SmartHome(string name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal SmartHome(Guid id, string name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -14,7 +19,7 @@ public class SmartHome
         }
 
         Name = name.Trim();
-        Id = Guid.NewGuid();
+        Id = id;
     }
 
     public Guid Id { get; }

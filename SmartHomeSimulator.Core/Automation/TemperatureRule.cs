@@ -11,7 +11,19 @@ public class TemperatureRule : AutomationRule
         TemperatureComparison comparison,
         ISwitchable target,
         AutomationAction action)
-        : base(name, source, target, action)
+        : this(Guid.NewGuid(), name, source, threshold, comparison, target, action)
+    {
+    }
+
+    internal TemperatureRule(
+        Guid id,
+        string name,
+        TemperatureSensor source,
+        double threshold,
+        TemperatureComparison comparison,
+        ISwitchable target,
+        AutomationAction action)
+        : base(id, name, source, target, action)
     {
         if (double.IsNaN(threshold)
             || double.IsInfinity(threshold)

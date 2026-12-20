@@ -5,6 +5,11 @@ public abstract class AutomationRule
     private bool _handlersAttached;
 
     protected AutomationRule(string name, Device source, ISwitchable target, AutomationAction action)
+        : this(Guid.NewGuid(), name, source, target, action)
+    {
+    }
+
+    internal AutomationRule(Guid id, string name, Device source, ISwitchable target, AutomationAction action)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -19,7 +24,7 @@ public abstract class AutomationRule
             throw new ArgumentOutOfRangeException(nameof(action), action, "Неизвестное действие автоматизации.");
         }
 
-        Id = Guid.NewGuid();
+        Id = id;
         Name = name.Trim();
         Source = source;
         Target = target;

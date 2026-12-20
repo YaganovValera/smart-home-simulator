@@ -7,7 +7,12 @@ public class TemperatureSensor : Device
     public const double DefaultTemperature = 22.0;
 
     public TemperatureSensor(string name)
-        : base(name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal TemperatureSensor(Guid id, string name)
+        : base(id, name)
     {
         Temperature = DefaultTemperature;
     }

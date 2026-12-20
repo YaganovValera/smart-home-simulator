@@ -10,7 +10,18 @@ public class MotionRule : AutomationRule
         bool expectedMotionState,
         ISwitchable target,
         AutomationAction action)
-        : base(name, source, target, action)
+        : this(Guid.NewGuid(), name, source, expectedMotionState, target, action)
+    {
+    }
+
+    internal MotionRule(
+        Guid id,
+        string name,
+        MotionSensor source,
+        bool expectedMotionState,
+        ISwitchable target,
+        AutomationAction action)
+        : base(id, name, source, target, action)
     {
         _sensor = source;
         ExpectedMotionState = expectedMotionState;

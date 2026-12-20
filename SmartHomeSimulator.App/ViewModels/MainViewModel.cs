@@ -1,17 +1,23 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Win32;
 using SmartHomeSimulator.Core;
 using SmartHomeSimulator.Core.Automation;
+using SmartHomeSimulator.Core.Persistence;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
 public class MainViewModel : ViewModelBase
 {
     private const int MaxEventLogEntries = 50;
+    private const string JsonFileFilter = "Конфигурация дома (*.json)|*.json";
 
-    private readonly SmartHome _home;
+    private readonly HomeJsonSerializer _serializer = new();
+    private SmartHome _home;
     private Room? _selectedRoom;
     private DeviceViewModelBase? _selectedDevice;
     private object? _renameTarget;
@@ -31,6 +37,8 @@ public class MainViewModel : ViewModelBase
         Rooms = [];
         Devices = [];
         EventLog = [];
+        SaveHomeCommand = new RelayCommand(SaveHome);
+        LoadHomeCommand = new RelayCommand(LoadHome);
         AddRoomCommand = new RelayCommand(AddRoom, () => !string.IsNullOrWhiteSpace(NewRoomName));
         AddLightCommand = new RelayCommand(
             AddLight,
@@ -56,7 +64,7 @@ public class MainViewModel : ViewModelBase
 
     public string HomeName => _home.Name;
 
-    public AutomationViewModel Automation { get; }
+    public AutomationViewModel Automation { get; private set; }
 
     public ObservableCollection<Room> Rooms { get; }
 
@@ -209,6 +217,10 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    public ICommand SaveHomeCommand { get; }
+
+    public ICommand LoadHomeCommand { get; }
+
     public ICommand AddRoomCommand { get; }
 
     public ICommand AddLightCommand { get; }
@@ -230,6 +242,128 @@ public class MainViewModel : ViewModelBase
     public ICommand SaveRenameCommand { get; }
 
     public ICommand CancelRenameCommand { get; }
+
+    private void SaveHome()
+    {
+        var dialog = new SaveFileDialog { Filter = JsonFileFilter, DefaultExt = ".json" };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var json = _serializer.Serialize(_home);
+            WriteConfiguration(dialog.FileName, json);
+            AppendManagementEvent($"Дом «{HomeName}» сохранён");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or ArgumentException or InvalidOperationException or JsonException or NotSupportedException)
+        {
+            MessageBox.Show(exception.Message, "Не удалось сохранить дом", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static void WriteConfiguration(string path, string json)
+    {
+        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
+        var temporaryFileCreated = false;
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                temporaryFileCreated = true;
+                using var writer = new StreamWriter(stream);
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryPath, path, overwrite: true);
+            temporaryFileCreated = false;
+        }
+        finally
+        {
+            if (temporaryFileCreated)
+            {
+                File.Delete(temporaryPath);
+            }
+        }
+    }
+
+    private void LoadHome()
+    {
+        var dialog = new OpenFileDialog { Filter = JsonFileFilter, DefaultExt = ".json" };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        SmartHome home;
+        try
+        {
+            home = _serializer.Deserialize(File.ReadAllText(dialog.FileName));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or ArgumentException or JsonException or NotSupportedException)
+        {
+            MessageBox.Show(exception.Message, "Не удалось загрузить дом", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var confirmation = MessageBox.Show(
+            $"Загрузить дом «{home.Name}»? Текущая конфигурация будет заменена.",
+            "Подтверждение загрузки", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (confirmation == MessageBoxResult.Yes)
+        {
+            ReplaceHome(home);
+        }
+    }
+
+    private void ReplaceHome(SmartHome home)
+    {
+        SelectedRoom = null;
+        _home.Automation.RuleExecuted -= OnRuleExecuted;
+        foreach (var room in _home.Rooms)
+        {
+            foreach (var device in room.Devices)
+            {
+                UnsubscribeSensor(device);
+            }
+        }
+
+        foreach (var rule in _home.Automation.Rules.ToArray())
+        {
+            _home.Automation.RemoveRule(rule.Id);
+        }
+
+        _home = home;
+        _home.Automation.RuleExecuted += OnRuleExecuted;
+        Automation = new AutomationViewModel(_home.Automation);
+        OnPropertyChanged(nameof(Automation));
+        OnPropertyChanged(nameof(HomeName));
+
+        Rooms.Clear();
+        foreach (var room in _home.Rooms)
+        {
+            foreach (var device in room.Devices)
+            {
+                SubscribeSensor(device);
+            }
+
+            Rooms.Add(room);
+        }
+
+        SelectedRoom = Rooms.FirstOrDefault();
+        NewRoomName = string.Empty;
+        NewLightName = string.Empty;
+        NewAirConditionerName = string.Empty;
+        NewTemperatureSensorName = string.Empty;
+        NewMotionSensorName = string.Empty;
+        EventLog.Clear();
+        AppendManagementEvent($"Дом «{HomeName}» загружен");
+        CommandManager.InvalidateRequerySuggested();
+    }
 
     private void BeginRename(object? target, string? name)
     {
@@ -374,7 +508,7 @@ public class MainViewModel : ViewModelBase
 
         var sensor = new TemperatureSensor(NewTemperatureSensorName);
         SelectedRoom.AddDevice(sensor);
-        sensor.TemperatureChanged += OnTemperatureChanged;
+        SubscribeSensor(sensor);
         Devices.Add(new TemperatureSensorViewModel(sensor));
         NewTemperatureSensorName = string.Empty;
         Automation.RefreshDeviceOptions();
@@ -389,7 +523,7 @@ public class MainViewModel : ViewModelBase
 
         var sensor = new MotionSensor(NewMotionSensorName);
         SelectedRoom.AddDevice(sensor);
-        sensor.MotionChanged += OnMotionChanged;
+        SubscribeSensor(sensor);
         Devices.Add(new MotionSensorViewModel(sensor));
         NewMotionSensorName = string.Empty;
         Automation.RefreshDeviceOptions();
@@ -429,6 +563,19 @@ public class MainViewModel : ViewModelBase
                     Devices.Add(new MotionSensorViewModel(motionSensor));
                     break;
             }
+        }
+    }
+
+    private void SubscribeSensor(Device device)
+    {
+        switch (device)
+        {
+            case TemperatureSensor temperatureSensor:
+                temperatureSensor.TemperatureChanged += OnTemperatureChanged;
+                break;
+            case MotionSensor motionSensor:
+                motionSensor.MotionChanged += OnMotionChanged;
+                break;
         }
     }
 

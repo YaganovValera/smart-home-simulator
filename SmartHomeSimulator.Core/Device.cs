@@ -3,9 +3,14 @@ namespace SmartHomeSimulator.Core;
 public abstract class Device
 {
     protected Device(string name)
+        : this(Guid.NewGuid(), name)
+    {
+    }
+
+    internal Device(Guid id, string name)
     {
         Name = ValidateName(name);
-        Id = Guid.NewGuid();
+        Id = id;
     }
 
     public Guid Id { get; }
