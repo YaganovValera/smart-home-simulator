@@ -24,10 +24,8 @@ public class MainViewModel : ViewModelBase
     private string _renameName = string.Empty;
     private string _renameError = string.Empty;
     private string _newRoomName = string.Empty;
-    private string _newLightName = string.Empty;
-    private string _newAirConditionerName = string.Empty;
-    private string _newTemperatureSensorName = string.Empty;
-    private string _newMotionSensorName = string.Empty;
+    private string _newDeviceName = string.Empty;
+    private DeviceTypeOption? _selectedDeviceType;
 
     public MainViewModel()
     {
@@ -40,18 +38,8 @@ public class MainViewModel : ViewModelBase
         SaveHomeCommand = new RelayCommand(SaveHome);
         LoadHomeCommand = new RelayCommand(LoadHome);
         AddRoomCommand = new RelayCommand(AddRoom, () => !string.IsNullOrWhiteSpace(NewRoomName));
-        AddLightCommand = new RelayCommand(
-            AddLight,
-            () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewLightName));
-        AddAirConditionerCommand = new RelayCommand(
-            AddAirConditioner,
-            () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewAirConditionerName));
-        AddTemperatureSensorCommand = new RelayCommand(
-            AddTemperatureSensor,
-            () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewTemperatureSensorName));
-        AddMotionSensorCommand = new RelayCommand(
-            AddMotionSensor,
-            () => SelectedRoom is not null && !string.IsNullOrWhiteSpace(NewMotionSensorName));
+        SelectedDeviceType = DeviceTypes[0];
+        AddDeviceCommand = new RelayCommand(AddDevice, CanAddDevice);
         RenameRoomCommand = new RelayCommand(
             () => BeginRename(SelectedRoom, SelectedRoom?.Name), () => SelectedRoom is not null);
         RemoveRoomCommand = new RelayCommand(RemoveRoom, () => SelectedRoom is not null);
@@ -157,63 +145,43 @@ public class MainViewModel : ViewModelBase
         }
     }
 
-    public string NewLightName
+    public IReadOnlyList<DeviceTypeOption> DeviceTypes { get; } =
+    [
+        new("Лампа", name => new LightDevice(name)),
+        new("Кондиционер", name => new AirConditionerDevice(name)),
+        new("Датчик температуры", name => new TemperatureSensor(name)),
+        new("Датчик движения", name => new MotionSensor(name))
+    ];
+
+    public DeviceTypeOption? SelectedDeviceType
     {
-        get => _newLightName;
+        get => _selectedDeviceType;
         set
         {
-            if (_newLightName == value)
+            if (_selectedDeviceType == value)
             {
                 return;
             }
 
-            _newLightName = value;
+            _selectedDeviceType = value;
             OnPropertyChanged();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
-    public string NewAirConditionerName
+    public string NewDeviceName
     {
-        get => _newAirConditionerName;
+        get => _newDeviceName;
         set
         {
-            if (_newAirConditionerName == value)
+            if (_newDeviceName == value)
             {
                 return;
             }
 
-            _newAirConditionerName = value;
+            _newDeviceName = value;
             OnPropertyChanged();
-        }
-    }
-
-    public string NewTemperatureSensorName
-    {
-        get => _newTemperatureSensorName;
-        set
-        {
-            if (_newTemperatureSensorName == value)
-            {
-                return;
-            }
-
-            _newTemperatureSensorName = value;
-            OnPropertyChanged();
-        }
-    }
-
-    public string NewMotionSensorName
-    {
-        get => _newMotionSensorName;
-        set
-        {
-            if (_newMotionSensorName == value)
-            {
-                return;
-            }
-
-            _newMotionSensorName = value;
-            OnPropertyChanged();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -223,13 +191,7 @@ public class MainViewModel : ViewModelBase
 
     public ICommand AddRoomCommand { get; }
 
-    public ICommand AddLightCommand { get; }
-
-    public ICommand AddAirConditionerCommand { get; }
-
-    public ICommand AddTemperatureSensorCommand { get; }
-
-    public ICommand AddMotionSensorCommand { get; }
+    public ICommand AddDeviceCommand { get; }
 
     public ICommand RenameRoomCommand { get; }
 
@@ -356,10 +318,8 @@ public class MainViewModel : ViewModelBase
 
         SelectedRoom = Rooms.FirstOrDefault();
         NewRoomName = string.Empty;
-        NewLightName = string.Empty;
-        NewAirConditionerName = string.Empty;
-        NewTemperatureSensorName = string.Empty;
-        NewMotionSensorName = string.Empty;
+        NewDeviceName = string.Empty;
+        SelectedDeviceType = DeviceTypes[0];
         EventLog.Clear();
         AppendManagementEvent($"Дом «{HomeName}» загружен");
         CommandManager.InvalidateRequerySuggested();
@@ -471,61 +431,25 @@ public class MainViewModel : ViewModelBase
         SelectedRoom = room;
     }
 
-    private void AddLight()
+    private bool CanAddDevice()
     {
-        if (SelectedRoom is null)
-        {
-            return;
-        }
-
-        var light = new LightDevice(NewLightName);
-        SelectedRoom.AddDevice(light);
-        Devices.Add(new LightDeviceViewModel(light));
-        NewLightName = string.Empty;
-        Automation.RefreshDeviceOptions();
+        return SelectedRoom is not null && SelectedDeviceType is not null
+            && !string.IsNullOrWhiteSpace(NewDeviceName);
     }
 
-    private void AddAirConditioner()
+    private void AddDevice()
     {
-        if (SelectedRoom is null)
+        if (SelectedRoom is not { } room || SelectedDeviceType is not { } type
+            || string.IsNullOrWhiteSpace(NewDeviceName))
         {
             return;
         }
 
-        var airConditioner = new AirConditionerDevice(NewAirConditionerName);
-        SelectedRoom.AddDevice(airConditioner);
-        Devices.Add(new AirConditionerDeviceViewModel(airConditioner));
-        NewAirConditionerName = string.Empty;
-        Automation.RefreshDeviceOptions();
-    }
-
-    private void AddTemperatureSensor()
-    {
-        if (SelectedRoom is null)
-        {
-            return;
-        }
-
-        var sensor = new TemperatureSensor(NewTemperatureSensorName);
-        SelectedRoom.AddDevice(sensor);
-        SubscribeSensor(sensor);
-        Devices.Add(new TemperatureSensorViewModel(sensor));
-        NewTemperatureSensorName = string.Empty;
-        Automation.RefreshDeviceOptions();
-    }
-
-    private void AddMotionSensor()
-    {
-        if (SelectedRoom is null)
-        {
-            return;
-        }
-
-        var sensor = new MotionSensor(NewMotionSensorName);
-        SelectedRoom.AddDevice(sensor);
-        SubscribeSensor(sensor);
-        Devices.Add(new MotionSensorViewModel(sensor));
-        NewMotionSensorName = string.Empty;
+        var device = type.Create(NewDeviceName);
+        room.AddDevice(device);
+        SubscribeSensor(device);
+        ShowDevice(device);
+        NewDeviceName = string.Empty;
         Automation.RefreshDeviceOptions();
     }
 
@@ -548,21 +472,23 @@ public class MainViewModel : ViewModelBase
 
         foreach (var device in SelectedRoom.Devices)
         {
-            switch (device)
-            {
-                case LightDevice light:
-                    Devices.Add(new LightDeviceViewModel(light));
-                    break;
-                case AirConditionerDevice airConditioner:
-                    Devices.Add(new AirConditionerDeviceViewModel(airConditioner));
-                    break;
-                case TemperatureSensor temperatureSensor:
-                    Devices.Add(new TemperatureSensorViewModel(temperatureSensor));
-                    break;
-                case MotionSensor motionSensor:
-                    Devices.Add(new MotionSensorViewModel(motionSensor));
-                    break;
-            }
+            ShowDevice(device);
+        }
+    }
+
+    private void ShowDevice(Device device)
+    {
+        DeviceViewModelBase? viewModel = device switch
+        {
+            LightDevice light => new LightDeviceViewModel(light),
+            AirConditionerDevice airConditioner => new AirConditionerDeviceViewModel(airConditioner),
+            TemperatureSensor temperatureSensor => new TemperatureSensorViewModel(temperatureSensor),
+            MotionSensor motionSensor => new MotionSensorViewModel(motionSensor),
+            _ => null
+        };
+        if (viewModel is not null)
+        {
+            Devices.Add(viewModel);
         }
     }
 
@@ -691,4 +617,6 @@ public class MainViewModel : ViewModelBase
     {
         return temperature.ToString("0.#", CultureInfo.CurrentCulture);
     }
+
+    public sealed record DeviceTypeOption(string Name, Func<string, Device> Create);
 }
