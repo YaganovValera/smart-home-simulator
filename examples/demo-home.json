@@ -1,0 +1,100 @@
+{
+  "SchemaVersion": 1,
+  "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c01",
+  "Name": "Демонстрационный дом",
+  "Rooms": [
+    {
+      "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c02",
+      "Name": "Гостиная",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c03",
+          "Name": "Основное освещение",
+          "IsOn": false,
+          "Brightness": 75
+        },
+        {
+          "Type": "AirConditionerDevice",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c04",
+          "Name": "Кондиционер",
+          "IsOn": false,
+          "TargetTemperature": 23
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c05",
+          "Name": "Датчик температуры",
+          "Temperature": 22
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c06",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c07",
+      "Name": "Спальня",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c08",
+          "Name": "Прикроватная лампа",
+          "IsOn": false,
+          "Brightness": 100
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c09",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c10",
+      "Name": "Кухня",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c11",
+          "Name": "Освещение",
+          "IsOn": false,
+          "Brightness": 100
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c12",
+          "Name": "Датчик температуры",
+          "Temperature": 22
+        }
+      ]
+    }
+  ],
+  "Rules": [
+    {
+      "Type": "MotionRule",
+      "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c13",
+      "Name": "Автоматическое освещение",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "8fd1e18e-3c33-454f-9ab6-76cf9a536c06",
+      "TargetId": "8fd1e18e-3c33-454f-9ab6-76cf9a536c03",
+      "ExpectedMotionState": true
+    },
+    {
+      "Type": "TemperatureRule",
+      "Id": "8fd1e18e-3c33-454f-9ab6-76cf9a536c14",
+      "Name": "Автоматическое охлаждение",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "8fd1e18e-3c33-454f-9ab6-76cf9a536c05",
+      "TargetId": "8fd1e18e-3c33-454f-9ab6-76cf9a536c04",
+      "Threshold": 26,
+      "Comparison": "GreaterThan"
+    }
+  ]
+}

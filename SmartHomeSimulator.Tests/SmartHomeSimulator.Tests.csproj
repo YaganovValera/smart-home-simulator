@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SmartHomeSimulator.Core\SmartHomeSimulator.Core.csproj" />
+    <None Include="..\examples\demo-home.json" Link="examples\demo-home.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
