@@ -1,0 +1,253 @@
+{
+  "SchemaVersion": 1,
+  "Id": "7ef9ed0a-47e7-4ce6-977f-361675c6cfec",
+  "Name": "Умный дом — расширенная демонстрация",
+  "Rooms": [
+    {
+      "Id": "660dd43c-0173-4806-ae98-c48dc6f1d693",
+      "Name": "Гостиная",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "ee1eb702-8c84-41e2-893a-907beb29ad82",
+          "Name": "Лампа",
+          "IsOn": false,
+          "Brightness": 75
+        },
+        {
+          "Type": "AirConditionerDevice",
+          "Id": "ef60a5a1-bc24-4781-8ee6-ffd69de79161",
+          "Name": "Кондиционер",
+          "IsOn": false,
+          "TargetTemperature": 23
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "0ad20b05-4d26-4c70-bfca-51fa1dbdcca9",
+          "Name": "Датчик температуры",
+          "Temperature": 22
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "f7e1dda1-c60d-4b9e-9a75-f39a6c9dd65c",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "d11d57c5-04db-450e-b961-45cda91bc1a4",
+      "Name": "Спальня",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "da45b214-6e1f-41ab-9d2c-c38db32fef17",
+          "Name": "Лампа",
+          "IsOn": false,
+          "Brightness": 45
+        },
+        {
+          "Type": "AirConditionerDevice",
+          "Id": "1819c3a9-5bb9-4265-ab0e-ad354560d5cd",
+          "Name": "Кондиционер",
+          "IsOn": true,
+          "TargetTemperature": 23
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "40f8ebe2-8303-4943-8644-047865fc528b",
+          "Name": "Датчик температуры",
+          "Temperature": 24
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "10e10aeb-f4ea-403c-b786-7ef538b55cbc",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "f4d7fe6b-4e5d-4b53-b15c-85b20712fd5d",
+      "Name": "Кухня",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "cdfb1282-b41f-440c-9892-dbff02daabd0",
+          "Name": "Лампа",
+          "IsOn": true,
+          "Brightness": 80
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "c97bdc0c-4d43-4983-b278-6bf5fa82ee63",
+          "Name": "Датчик температуры",
+          "Temperature": 23
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "0f222ffc-edfd-45a3-b02e-4d1acc175275",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "1eae8d21-32ae-422b-b875-aafbb57bf0d8",
+      "Name": "Кабинет",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "1e24515a-59c5-42ed-973f-f04f3c4d5cc6",
+          "Name": "Лампа",
+          "IsOn": false,
+          "Brightness": 60
+        },
+        {
+          "Type": "AirConditionerDevice",
+          "Id": "0a4151c7-6141-4603-9b1e-6336149d75e7",
+          "Name": "Кондиционер",
+          "IsOn": false,
+          "TargetTemperature": 22
+        },
+        {
+          "Type": "TemperatureSensor",
+          "Id": "88ce54c8-0bc7-4654-9352-8b3f94b2f876",
+          "Name": "Датчик температуры",
+          "Temperature": 25
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "02a89fdd-0441-4a93-a4d4-fd725cff4474",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    },
+    {
+      "Id": "0a650516-b4c7-4c56-acb2-7e925f288a9b",
+      "Name": "Прихожая",
+      "Devices": [
+        {
+          "Type": "LightDevice",
+          "Id": "014af9b7-8e77-4419-9348-d8b9a9c2bd76",
+          "Name": "Лампа",
+          "IsOn": false,
+          "Brightness": 65
+        },
+        {
+          "Type": "MotionSensor",
+          "Id": "caea2755-f19e-46b6-a0cb-24977edad321",
+          "Name": "Датчик движения",
+          "IsMotionDetected": false
+        }
+      ]
+    }
+  ],
+  "Rules": [
+    {
+      "Type": "MotionRule",
+      "Id": "04510d0c-139a-4dbc-9bbb-db86bdfa99c8",
+      "Name": "Гостиная: включение света",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "f7e1dda1-c60d-4b9e-9a75-f39a6c9dd65c",
+      "TargetId": "ee1eb702-8c84-41e2-893a-907beb29ad82",
+      "ExpectedMotionState": true
+    },
+    {
+      "Type": "TemperatureRule",
+      "Id": "8d3ee644-c46e-4485-952d-3c1a69e3dc3a",
+      "Name": "Гостиная: включение охлаждения",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "0ad20b05-4d26-4c70-bfca-51fa1dbdcca9",
+      "TargetId": "ef60a5a1-bc24-4781-8ee6-ffd69de79161",
+      "Threshold": 26,
+      "Comparison": "GreaterThan"
+    },
+    {
+      "Type": "TemperatureRule",
+      "Id": "d2ab4a1d-c6c5-45cc-badb-56599f730b52",
+      "Name": "Гостиная: выключение охлаждения",
+      "IsEnabled": true,
+      "Action": "TurnOff",
+      "SourceId": "0ad20b05-4d26-4c70-bfca-51fa1dbdcca9",
+      "TargetId": "ef60a5a1-bc24-4781-8ee6-ffd69de79161",
+      "Threshold": 23,
+      "Comparison": "LessThan"
+    },
+    {
+      "Type": "MotionRule",
+      "Id": "d5c862c4-7905-42bb-8d67-f3912d8b4880",
+      "Name": "Спальня: включение света",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "10e10aeb-f4ea-403c-b786-7ef538b55cbc",
+      "TargetId": "da45b214-6e1f-41ab-9d2c-c38db32fef17",
+      "ExpectedMotionState": true
+    },
+    {
+      "Type": "MotionRule",
+      "Id": "ce79a915-047f-405b-94c3-c181257d08d4",
+      "Name": "Спальня: выключение света",
+      "IsEnabled": true,
+      "Action": "TurnOff",
+      "SourceId": "10e10aeb-f4ea-403c-b786-7ef538b55cbc",
+      "TargetId": "da45b214-6e1f-41ab-9d2c-c38db32fef17",
+      "ExpectedMotionState": false
+    },
+    {
+      "Type": "MotionRule",
+      "Id": "22ccc967-d5b9-4ec3-a4b3-a20b6a6d5b70",
+      "Name": "Кухня: выключение света",
+      "IsEnabled": false,
+      "Action": "TurnOff",
+      "SourceId": "0f222ffc-edfd-45a3-b02e-4d1acc175275",
+      "TargetId": "cdfb1282-b41f-440c-9892-dbff02daabd0",
+      "ExpectedMotionState": false
+    },
+    {
+      "Type": "TemperatureRule",
+      "Id": "56f042a8-3c5b-46d0-8b14-12f176d2414d",
+      "Name": "Кабинет: включение охлаждения",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "88ce54c8-0bc7-4654-9352-8b3f94b2f876",
+      "TargetId": "0a4151c7-6141-4603-9b1e-6336149d75e7",
+      "Threshold": 27,
+      "Comparison": "GreaterThan"
+    },
+    {
+      "Type": "TemperatureRule",
+      "Id": "b9b16ccd-5b9b-4454-9aeb-9d6232c68bde",
+      "Name": "Кабинет: выключение охлаждения",
+      "IsEnabled": true,
+      "Action": "TurnOff",
+      "SourceId": "88ce54c8-0bc7-4654-9352-8b3f94b2f876",
+      "TargetId": "0a4151c7-6141-4603-9b1e-6336149d75e7",
+      "Threshold": 23,
+      "Comparison": "LessThan"
+    },
+    {
+      "Type": "MotionRule",
+      "Id": "532875cb-32bf-4938-a43c-bf75d3bff39f",
+      "Name": "Прихожая: включение света",
+      "IsEnabled": true,
+      "Action": "TurnOn",
+      "SourceId": "caea2755-f19e-46b6-a0cb-24977edad321",
+      "TargetId": "014af9b7-8e77-4419-9348-d8b9a9c2bd76",
+      "ExpectedMotionState": true
+    },
+    {
+      "Type": "MotionRule",
+      "Id": "51dfa364-b306-4a98-a48c-9679cabc1609",
+      "Name": "Прихожая: выключение света",
+      "IsEnabled": true,
+      "Action": "TurnOff",
+      "SourceId": "caea2755-f19e-46b6-a0cb-24977edad321",
+      "TargetId": "014af9b7-8e77-4419-9348-d8b9a9c2bd76",
+      "ExpectedMotionState": false
+    }
+  ]
+}
