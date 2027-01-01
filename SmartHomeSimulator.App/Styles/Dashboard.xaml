@@ -11,6 +11,11 @@
     <SolidColorBrush x:Key="SelectionBrush" Color="#EFF6FF" />
     <SolidColorBrush x:Key="ActiveTintBrush" Color="#F0FDF4" />
     <SolidColorBrush x:Key="DangerTintBrush" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="WallBrush" Color="#334155" />
+    <SolidColorBrush x:Key="FloorBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="LightGlowBrush" Color="#FACC15" />
+    <SolidColorBrush x:Key="CoolBrush" Color="#0EA5E9" />
+    <SolidColorBrush x:Key="CoolTintBrush" Color="#E0F2FE" />
 
     <Geometry x:Key="HomeIcon">M 2,10 L 12,2 22,10 M 5,8 L 5,21 10,21 10,15 14,15 14,21 19,21 19,8</Geometry>
     <Geometry x:Key="LightIcon">M 8,16 L 8,14 C 2,9 6,3 12,3 C 18,3 22,9 16,14 L 16,16 Z M 9,19 L 15,19 M 10,22 L 14,22</Geometry>

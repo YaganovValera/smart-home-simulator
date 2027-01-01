@@ -15,6 +15,7 @@ public class MainViewModel : ViewModelBase
 
     private readonly HomeFileService _fileService = new();
     private readonly HomeEventLog _eventLog = new();
+    private readonly Dictionary<Guid, DeviceViewModelBase> _deviceViewModels = [];
     private SmartHome _home;
     private Room? _selectedRoom;
     private DeviceViewModelBase? _selectedDevice;
@@ -30,6 +31,7 @@ public class MainViewModel : ViewModelBase
         _home = new SmartHome("Умный дом");
         _eventLog.Attach(_home);
         Automation = new AutomationViewModel(_home);
+        Overview = new HomeOverviewViewModel(SelectRoomFromOverview, SelectDeviceFromOverview);
         Rooms = [];
         Devices = [];
         SaveHomeCommand = new RelayCommand(SaveHome);
@@ -45,11 +47,14 @@ public class MainViewModel : ViewModelBase
         RemoveDeviceCommand = new RelayCommand(RemoveDevice, () => SelectedDevice is not null);
         SaveRenameCommand = new RelayCommand(SaveRename, () => _renameTarget is not null);
         CancelRenameCommand = new RelayCommand(CancelRename, () => _renameTarget is not null);
+        RefreshOverview();
     }
 
     public string HomeName => _home.Name;
 
     public AutomationViewModel Automation { get; private set; }
+
+    public HomeOverviewViewModel Overview { get; }
 
     public ObservableCollection<Room> Rooms { get; }
 
@@ -73,6 +78,7 @@ public class MainViewModel : ViewModelBase
             OnPropertyChanged();
             RefreshDevices();
             Automation.UpdateRoom(value);
+            Overview.SyncSelection(_selectedRoom, _selectedDevice);
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -94,6 +100,7 @@ public class MainViewModel : ViewModelBase
             }
 
             OnPropertyChanged();
+            Overview.SyncSelection(_selectedRoom, _selectedDevice);
             CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -260,6 +267,7 @@ public class MainViewModel : ViewModelBase
             _home.RemoveRule(rule.Id);
         }
 
+        DisposeDeviceViewModels();
         _home = home;
         _eventLog.Attach(_home);
         Automation = new AutomationViewModel(_home);
@@ -269,9 +277,15 @@ public class MainViewModel : ViewModelBase
         Rooms.Clear();
         foreach (var room in _home.Rooms)
         {
+            foreach (var device in room.Devices)
+            {
+                GetOrCreateDeviceViewModel(device);
+            }
+
             Rooms.Add(room);
         }
 
+        RefreshOverview();
         SelectedRoom = Rooms.FirstOrDefault();
         NewRoomName = string.Empty;
         NewDeviceName = string.Empty;
@@ -341,11 +355,13 @@ public class MainViewModel : ViewModelBase
         foreach (var device in devices)
         {
             _eventLog.UnsubscribeDevice(device);
+            DisposeDeviceViewModel(device.Id);
         }
 
         Rooms.Remove(room);
         SelectedRoom = Rooms.FirstOrDefault();
         Automation.ClearDraft();
+        RefreshOverview();
         _eventLog.RecordRoomRemoved(room);
     }
 
@@ -361,11 +377,12 @@ public class MainViewModel : ViewModelBase
 
         _home.RemoveDevice(room.Id, viewModel.Device.Id);
         _eventLog.UnsubscribeDevice(viewModel.Device);
-        (viewModel as IDisposable)?.Dispose();
         SelectedDevice = null;
         Devices.Remove(viewModel);
+        DisposeDeviceViewModel(viewModel.Id);
         Automation.RefreshDeviceOptions();
         Automation.RefreshDisplayedRules();
+        RefreshOverview();
         _eventLog.RecordDeviceRemoved(room, viewModel.Device);
     }
 
@@ -381,6 +398,7 @@ public class MainViewModel : ViewModelBase
         _home.AddRoom(room);
         Rooms.Add(room);
         NewRoomName = string.Empty;
+        RefreshOverview();
         SelectedRoom = room;
     }
 
@@ -401,23 +419,17 @@ public class MainViewModel : ViewModelBase
         var device = type.Create(NewDeviceName);
         _home.AddDevice(room.Id, device);
         _eventLog.SubscribeDevice(device);
-        ShowDevice(device);
+        var viewModel = GetOrCreateDeviceViewModel(device);
+        Devices.Add(viewModel);
         NewDeviceName = string.Empty;
         Automation.RefreshDeviceOptions();
+        RefreshOverview();
+        Overview.SyncSelection(SelectedRoom, SelectedDevice);
     }
 
     private void RefreshDevices()
     {
-        foreach (var viewModel in Devices.ToList())
-        {
-            if (viewModel is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
-        }
-
         Devices.Clear();
-
         if (SelectedRoom is null)
         {
             return;
@@ -425,24 +437,80 @@ public class MainViewModel : ViewModelBase
 
         foreach (var device in SelectedRoom.Devices)
         {
-            ShowDevice(device);
+            Devices.Add(GetOrCreateDeviceViewModel(device));
         }
     }
 
-    private void ShowDevice(Device device)
+    private DeviceViewModelBase GetOrCreateDeviceViewModel(Device device)
     {
-        DeviceViewModelBase? viewModel = device switch
+        if (_deviceViewModels.TryGetValue(device.Id, out var existing))
+        {
+            return existing;
+        }
+
+        DeviceViewModelBase viewModel = device switch
         {
             LightDevice light => new LightDeviceViewModel(light),
             AirConditionerDevice airConditioner => new AirConditionerDeviceViewModel(airConditioner),
             TemperatureSensor temperatureSensor => new TemperatureSensorViewModel(temperatureSensor),
             MotionSensor motionSensor => new MotionSensorViewModel(motionSensor),
-            _ => null
+            _ => throw new InvalidOperationException($"Неизвестный тип устройства: {device.GetType().Name}.")
         };
-        if (viewModel is not null)
+        _deviceViewModels.Add(device.Id, viewModel);
+        return viewModel;
+    }
+
+    private void DisposeDeviceViewModel(Guid deviceId)
+    {
+        if (!_deviceViewModels.Remove(deviceId, out var viewModel))
         {
-            Devices.Add(viewModel);
+            return;
         }
+
+        (viewModel as IDisposable)?.Dispose();
+    }
+
+    private void DisposeDeviceViewModels()
+    {
+        foreach (var viewModel in _deviceViewModels.Values)
+        {
+            (viewModel as IDisposable)?.Dispose();
+        }
+
+        _deviceViewModels.Clear();
+        Devices.Clear();
+    }
+
+    private void RefreshOverview()
+    {
+        Overview.Rebuild(_home, GetDeviceViewModel);
+        Overview.SyncSelection(_selectedRoom, _selectedDevice);
+    }
+
+    private DeviceViewModelBase GetDeviceViewModel(Device device)
+    {
+        return GetOrCreateDeviceViewModel(device);
+    }
+
+    private void SelectRoomFromOverview(Room room)
+    {
+        SelectedRoom = room;
+    }
+
+    private void SelectDeviceFromOverview(DeviceViewModelBase device)
+    {
+        var room = FindRoom(device.Device);
+        if (room is not null && !ReferenceEquals(SelectedRoom, room))
+        {
+            SelectedRoom = room;
+        }
+
+        SelectedDevice = device;
+    }
+
+    private Room? FindRoom(Device device)
+    {
+        return _home.Rooms.FirstOrDefault(room => room.Devices.Any(existing => existing.Id == device.Id));
     }
 
     public sealed record DeviceTypeOption(string Name, Func<string, Device> Create);

@@ -30,8 +30,11 @@ public class LightDeviceViewModel : DeviceViewModelBase, IDisposable
 
             _device.SetBrightness(value);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(GlowOpacity));
         }
     }
+
+    public double GlowOpacity => IsOn ? Brightness / 100.0 : 0;
 
     public ICommand TurnOnCommand { get; }
 
@@ -55,5 +58,6 @@ public class LightDeviceViewModel : DeviceViewModelBase, IDisposable
     private void OnPowerStateChanged(object? sender, EventArgs e)
     {
         OnPropertyChanged(nameof(IsOn));
+        OnPropertyChanged(nameof(GlowOpacity));
     }
 }
