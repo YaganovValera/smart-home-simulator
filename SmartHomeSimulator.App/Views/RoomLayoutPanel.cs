@@ -238,8 +238,9 @@ public sealed class RoomLayoutPanel : Panel
     private static bool TryGetFurnitureRect(Size room, IReadOnlyList<Rect> devices, out Rect furnitureRect)
     {
         furnitureRect = Rect.Empty;
-        var maxWidth = Math.Min(148, room.Width - MarginSize * 2);
-        var maxHeight = Math.Min(maxWidth * FurnitureAspect, room.Height - MarginSize * 2);
+        var central = GetCentralSpace(room, devices);
+        var maxWidth = Math.Min(room.Width * 0.58, central.Width);
+        var maxHeight = Math.Min(room.Height * 0.58, central.Height);
         maxWidth = Math.Min(maxWidth, maxHeight / FurnitureAspect);
         maxHeight = maxWidth * FurnitureAspect;
         if (maxWidth < MinFurnitureWidth)
@@ -247,9 +248,78 @@ public sealed class RoomLayoutPanel : Panel
             return false;
         }
 
-        var rect = new Rect((room.Width - maxWidth) / 2, (room.Height - maxHeight) / 2, maxWidth, maxHeight);
+        if (TryCreateFurnitureRect(room, devices, maxWidth, out furnitureRect))
+        {
+            return true;
+        }
+
+        var low = MinFurnitureWidth;
+        var high = maxWidth;
+        var found = false;
+        for (var i = 0; i < 12; i++)
+        {
+            var mid = (low + high) / 2;
+            if (TryCreateFurnitureRect(room, devices, mid, out var candidate))
+            {
+                furnitureRect = candidate;
+                found = true;
+                low = mid;
+            }
+            else
+            {
+                high = mid;
+            }
+        }
+
+        return found;
+    }
+
+    private static bool TryCreateFurnitureRect(
+        Size room,
+        IReadOnlyList<Rect> devices,
+        double width,
+        out Rect furnitureRect)
+    {
+        var height = width * FurnitureAspect;
+        var rect = new Rect((room.Width - width) / 2, (room.Height - height) / 2, width, height);
         furnitureRect = rect;
-        return devices.All(device => !rect.IntersectsWith(Inflate(device, Gap)));
+        return width >= MinFurnitureWidth
+            && devices.All(device => !rect.IntersectsWith(Inflate(device, Gap)));
+    }
+
+    private static Size GetCentralSpace(Size room, IReadOnlyList<Rect> devices)
+    {
+        var left = MarginSize;
+        var right = room.Width - MarginSize;
+        var top = MarginSize;
+        var bottom = room.Height - MarginSize;
+        var midX = room.Width / 2;
+        var midY = room.Height / 2;
+        foreach (var device in devices)
+        {
+            var occupied = Inflate(device, Gap);
+            var centerX = device.X + device.Width / 2;
+            var centerY = device.Y + device.Height / 2;
+            if (centerX <= midX)
+            {
+                left = Math.Max(left, occupied.Right);
+            }
+            else
+            {
+                right = Math.Min(right, occupied.Left);
+            }
+
+            if (centerY <= midY)
+            {
+                top = Math.Max(top, occupied.Bottom);
+            }
+            else
+            {
+                bottom = Math.Min(bottom, occupied.Top);
+            }
+        }
+
+        return new Size(Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
     private static Rect Inflate(Rect rect, double amount)

@@ -14,6 +14,7 @@ public sealed class HomeOverviewViewModel : ViewModelBase, IDisposable
     private int _roomCount;
     private int _deviceCount;
     private int _activeDeviceCount;
+    private string _lastAutomationText = string.Empty;
 
     public HomeOverviewViewModel(Action<Room> selectRoom, Action<DeviceViewModelBase> selectDevice)
     {
@@ -122,6 +123,24 @@ public sealed class HomeOverviewViewModel : ViewModelBase, IDisposable
         }
     }
 
+    public string LastAutomationText
+    {
+        get => _lastAutomationText;
+        private set
+        {
+            if (_lastAutomationText == value)
+            {
+                return;
+            }
+
+            _lastAutomationText = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasLastAutomation));
+        }
+    }
+
+    public bool HasLastAutomation => !string.IsNullOrEmpty(_lastAutomationText);
+
     public int ActiveDeviceCount
     {
         get => _activeDeviceCount;
@@ -153,6 +172,16 @@ public sealed class HomeOverviewViewModel : ViewModelBase, IDisposable
         }
 
         RefreshStatistics();
+    }
+
+    public void SetLastAutomation(string text)
+    {
+        LastAutomationText = text;
+    }
+
+    public void ClearLastAutomation()
+    {
+        LastAutomationText = string.Empty;
     }
 
     public void SyncSelection(Room? room, DeviceViewModelBase? device)

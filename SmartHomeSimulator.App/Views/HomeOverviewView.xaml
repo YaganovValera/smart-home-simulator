@@ -232,17 +232,37 @@
 
         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Комнаты" />
-                <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                           Text="{Binding RoomCount}" />
-                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Устройства" />
-                <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                           Text="{Binding DeviceCount}" />
-                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Включено" />
-                <TextBlock Margin="6,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                           Text="{Binding ActiveDeviceCount}" />
-            </StackPanel>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource MutedText}" Text="Последняя автоматизация" />
+                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="280"
+                               ToolTip="{Binding LastAutomationText}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding LastAutomationText}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasLastAutomation}" Value="False">
+                                        <Setter Property="Text" Value="Нет выполненных правил" />
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Комнаты" />
+                    <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Text="{Binding RoomCount}" />
+                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Устройства" />
+                    <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Text="{Binding DeviceCount}" />
+                    <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Включено" />
+                    <TextBlock Margin="6,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Text="{Binding ActiveDeviceCount}" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <Grid Grid.Row="1">

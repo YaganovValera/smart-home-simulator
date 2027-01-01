@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -31,8 +33,9 @@ public class MainViewModel : ViewModelBase
     {
         _home = new SmartHome("Умный дом");
         _eventLog.Attach(_home);
-        Automation = new AutomationViewModel(_home);
+        Automation = new AutomationViewModel(_home, GetOrCreateDeviceViewModel);
         Overview = new HomeOverviewViewModel(SelectRoomFromOverview, SelectDeviceFromOverview);
+        EventLog.CollectionChanged += OnEventLogChanged;
         Rooms = [];
         Devices = [];
         SaveHomeCommand = new RelayCommand(SaveHome);
@@ -75,11 +78,8 @@ public class MainViewModel : ViewModelBase
 
             _selectedTabIndex = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(EventLogRowHeight));
         }
     }
-
-    public GridLength EventLogRowHeight => new(_selectedTabIndex == 0 ? 92 : 150);
 
     public Room? SelectedRoom
     {
@@ -286,11 +286,13 @@ public class MainViewModel : ViewModelBase
             _home.RemoveRule(rule.Id);
         }
 
+        Automation.Dispose();
         DisposeDeviceViewModels();
         _home = home;
         _eventLog.Attach(_home);
-        Automation = new AutomationViewModel(_home);
+        Automation = new AutomationViewModel(_home, GetOrCreateDeviceViewModel);
         OnPropertyChanged(nameof(Automation));
+        Overview.ClearLastAutomation();
         OnPropertyChanged(nameof(HomeName));
 
         Rooms.Clear();
@@ -514,6 +516,51 @@ public class MainViewModel : ViewModelBase
     private void SelectRoomFromOverview(Room room)
     {
         SelectedRoom = room;
+    }
+
+    private void OnEventLogChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            Automation.ClearExecutions();
+            Overview.ClearLastAutomation();
+            return;
+        }
+
+        if (e.NewItems is null)
+        {
+            return;
+        }
+
+        foreach (HomeEvent homeEvent in e.NewItems)
+        {
+            if (homeEvent.Kind != HomeEventKind.Automation || homeEvent.RuleId is not Guid ruleId)
+            {
+                continue;
+            }
+
+            var deviceName = ResolveDeviceName(homeEvent.TargetDeviceId);
+            Automation.RecordExecution(ruleId, homeEvent.OccurredAtUtc, deviceName);
+            Overview.SetLastAutomation(FormatLastAutomation(homeEvent, deviceName));
+        }
+    }
+
+    private string FormatLastAutomation(HomeEvent homeEvent, string deviceName)
+    {
+        var ruleName = _home.Automation.Rules.FirstOrDefault(rule => rule.Id == homeEvent.RuleId)?.Name
+            ?? "правило";
+        var time = homeEvent.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        return $"{time} | «{ruleName}» → {deviceName}";
+    }
+
+    private string ResolveDeviceName(Guid? deviceId)
+    {
+        if (deviceId is Guid id && _deviceViewModels.TryGetValue(id, out var viewModel))
+        {
+            return viewModel.Name;
+        }
+
+        return "устройство";
     }
 
     private void SelectDeviceFromOverview(DeviceViewModelBase device)

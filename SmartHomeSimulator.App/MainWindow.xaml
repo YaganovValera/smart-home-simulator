@@ -115,8 +115,9 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="{Binding EventLogRowHeight}" />
+            <RowDefinition Height="*" MinHeight="280" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="120" MinHeight="80" />
         </Grid.RowDefinitions>
 
         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
@@ -353,10 +354,104 @@
                                         <ItemsControl ItemsSource="{Binding Rules}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Margin="0,0,4,8" Style="{StaticResource Card}" Padding="12">
+                                                    <Border Margin="0,0,4,8">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                                                <Setter Property="Padding" Value="12" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsLastExecuted}" Value="True">
+                                                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                                        <Setter Property="Background" Value="{StaticResource SelectionBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
                                                         <StackPanel>
                                                             <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding Name}" TextWrapping="Wrap" />
-                                                            <TextBlock Margin="0,4,0,8" Style="{StaticResource MutedText}" Text="{Binding Summary}" />
+                                                            <Grid Margin="0,8,0,8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="8">
+                                                                    <StackPanel>
+                                                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Источник" />
+                                                                        <DockPanel>
+                                                                            <Path DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,6,0"
+                                                                                  Stretch="Uniform" StrokeThickness="1.6" Stroke="{StaticResource AccentBrush}"
+                                                                                  Data="{StaticResource MotionIcon}">
+                                                                                <Path.Style>
+                                                                                    <Style TargetType="Path">
+                                                                                        <Setter Property="Data" Value="{StaticResource MotionIcon}" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsTemperatureSource}" Value="True">
+                                                                                                <Setter Property="Data" Value="{StaticResource TemperatureIcon}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Path.Style>
+                                                                            </Path>
+                                                                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding SourceName}" />
+                                                                        </DockPanel>
+                                                                        <TextBlock Margin="0,4,0,0" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                                                                   Text="{Binding SourceReading}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <TextBlock Grid.Column="1" Margin="6,0" VerticalAlignment="Center"
+                                                                           FontSize="16" FontWeight="SemiBold" Text="→" />
+                                                                <Border Grid.Column="2" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="8">
+                                                                    <StackPanel>
+                                                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Условие" />
+                                                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ConditionText}" />
+                                                                        <TextBlock Margin="0,4,0,0" FontSize="12" FontWeight="SemiBold"
+                                                                                   TextWrapping="Wrap" Text="{Binding ConditionMatchText}">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsConditionMet}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource ActiveBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <TextBlock Grid.Column="3" Margin="6,0" VerticalAlignment="Center"
+                                                                           FontSize="16" FontWeight="SemiBold" Text="→" />
+                                                                <Border Grid.Column="4" Background="{StaticResource CanvasBrush}" CornerRadius="8" Padding="8">
+                                                                    <StackPanel>
+                                                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Действие" />
+                                                                        <DockPanel>
+                                                                            <Path DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,6,0"
+                                                                                  Stretch="Uniform" StrokeThickness="1.6" Stroke="{StaticResource AccentBrush}"
+                                                                                  Data="{StaticResource AirIcon}">
+                                                                                <Path.Style>
+                                                                                    <Style TargetType="Path">
+                                                                                        <Setter Property="Data" Value="{StaticResource AirIcon}" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsLightTarget}" Value="True">
+                                                                                                <Setter Property="Data" Value="{StaticResource LightIcon}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Path.Style>
+                                                                            </Path>
+                                                                            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding TargetName}" />
+                                                                        </DockPanel>
+                                                                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding ActionText}" />
+                                                                        <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                                                                   Text="{Binding TargetPowerText}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </Grid>
+                                                            <TextBlock Margin="0,0,0,8" Style="{StaticResource MutedText}" TextWrapping="Wrap"
+                                                                       Text="{Binding LastExecutionText}"
+                                                                       Visibility="{Binding HasExecution, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                                             <DockPanel>
                                                                 <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}"
                                                                         Command="{Binding DeleteCommand}" Content="Удалить" />
@@ -400,7 +495,12 @@
             </Grid>
         </Grid>
 
-        <Border Grid.Row="2" Margin="20,0,20,16" Style="{StaticResource Card}" Padding="14,9,14,8">
+        <GridSplitter Grid.Row="2" Height="8" Margin="20,2,20,2" HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch" Background="{StaticResource BorderBrush}"
+                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ShowsPreview="False"
+                      Cursor="SizeNS" AutomationProperties.Name="Высота журнала событий" />
+
+        <Border Grid.Row="3" Margin="20,0,20,16" Style="{StaticResource Card}" Padding="14,9,14,8">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Margin="0,0,0,5" Style="{StaticResource SectionTitle}" Text="Журнал событий" />
                 <Grid>

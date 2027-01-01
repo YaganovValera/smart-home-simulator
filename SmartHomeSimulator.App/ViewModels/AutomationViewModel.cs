@@ -5,9 +5,12 @@ using SmartHomeSimulator.Core.Automation;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
-public class AutomationViewModel : ViewModelBase
+public class AutomationViewModel : ViewModelBase, IDisposable
 {
     private readonly SmartHome _home;
+    private readonly Func<Device, DeviceViewModelBase> _getDeviceViewModel;
+    private readonly Dictionary<Guid, RuleExecutionState> _executions = [];
+    private Guid? _lastExecutedRuleId;
     private Room? _room;
     private string _ruleName = string.Empty;
     private string _errorMessage = string.Empty;
@@ -17,9 +20,10 @@ public class AutomationViewModel : ViewModelBase
     private AutomationDeviceOption? _selectedTarget;
     private AutomationActionOption? _selectedAction;
 
-    public AutomationViewModel(SmartHome home)
+    public AutomationViewModel(SmartHome home, Func<Device, DeviceViewModelBase> getDeviceViewModel)
     {
         _home = home;
+        _getDeviceViewModel = getDeviceViewModel;
         Sensors = [];
         Conditions = [];
         Targets = [];
@@ -206,7 +210,7 @@ public class AutomationViewModel : ViewModelBase
         RefreshDeviceOptions();
         foreach (var rule in Rules)
         {
-            rule.RefreshSummary();
+            rule.RefreshBindings();
         }
     }
 
@@ -216,7 +220,7 @@ public class AutomationViewModel : ViewModelBase
         {
             var rule = BuildRule();
             _home.AddRule(rule);
-            Rules.Add(new AutomationRuleViewModel(rule, DeleteRule));
+            Rules.Add(CreateRuleViewModel(rule));
             RuleName = string.Empty;
             ErrorMessage = string.Empty;
         }
@@ -279,13 +283,20 @@ public class AutomationViewModel : ViewModelBase
         var viewModel = Rules.FirstOrDefault(item => item.Id == rule.Id);
         if (viewModel is not null)
         {
+            viewModel.Dispose();
             Rules.Remove(viewModel);
+        }
+
+        _executions.Remove(rule.Id);
+        if (_lastExecutedRuleId == rule.Id)
+        {
+            _lastExecutedRuleId = null;
         }
     }
 
     public void RefreshDisplayedRules()
     {
-        Rules.Clear();
+        ClearRuleViewModels();
         if (_room is null)
         {
             return;
@@ -296,9 +307,42 @@ public class AutomationViewModel : ViewModelBase
         {
             if (deviceIds.Contains(rule.Source.Id))
             {
-                Rules.Add(new AutomationRuleViewModel(rule, DeleteRule));
+                Rules.Add(CreateRuleViewModel(rule));
             }
         }
+    }
+
+    public void RecordExecution(Guid ruleId, DateTimeOffset executedAt, string deviceName)
+    {
+        _executions[ruleId] = new RuleExecutionState(executedAt, deviceName);
+        _lastExecutedRuleId = ruleId;
+        foreach (var rule in Rules)
+        {
+            if (rule.Id == ruleId)
+            {
+                rule.ApplyExecution(executedAt, deviceName, true);
+            }
+            else
+            {
+                rule.SetLastExecuted(false);
+            }
+        }
+    }
+
+    public void ClearExecutions()
+    {
+        _executions.Clear();
+        _lastExecutedRuleId = null;
+        foreach (var rule in Rules)
+        {
+            rule.ClearExecution();
+        }
+    }
+
+    public void Dispose()
+    {
+        ClearRuleViewModels();
+        _executions.Clear();
     }
 
     public void ClearDraft()
@@ -337,6 +381,38 @@ public class AutomationViewModel : ViewModelBase
     {
         return _room is not null && _room.Devices.Any(existing => existing.Id == device.Id);
     }
+
+    private AutomationRuleViewModel CreateRuleViewModel(AutomationRule rule)
+    {
+        var target = rule.Target as Device
+            ?? throw new InvalidOperationException("Целевое устройство правила не найдено.");
+        var viewModel = new AutomationRuleViewModel(
+            rule,
+            _getDeviceViewModel(rule.Source),
+            _getDeviceViewModel(target),
+            DeleteRule);
+        if (_executions.TryGetValue(rule.Id, out var execution))
+        {
+            viewModel.ApplyExecution(
+                execution.ExecutedAt,
+                execution.DeviceName,
+                _lastExecutedRuleId == rule.Id);
+        }
+
+        return viewModel;
+    }
+
+    private void ClearRuleViewModels()
+    {
+        foreach (var rule in Rules)
+        {
+            rule.Dispose();
+        }
+
+        Rules.Clear();
+    }
+
+    private sealed record RuleExecutionState(DateTimeOffset ExecutedAt, string DeviceName);
 
     private static string DescribeSensor(Device device)
     {
