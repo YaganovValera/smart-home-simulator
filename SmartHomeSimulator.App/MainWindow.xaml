@@ -61,11 +61,13 @@
                 <ContentControl Style="{StaticResource DeviceHeading}" Tag="{StaticResource LightIcon}" Content="{Binding Name}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PowerControls}" />
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding Brightness, StringFormat={}{0}%}" />
+                    <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold"
+                               Text="{Binding Value, ElementName=BrightnessSlider, StringFormat={}{0:0}%}" />
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Яркость" />
                 </DockPanel>
-                <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
-                        AutomationProperties.Name="Яркость" Value="{Binding Brightness}" />
+                <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                        AutomationProperties.Name="Яркость"
+                        Value="{Binding Brightness, Delay=350, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </DataTemplate>
 
@@ -74,11 +76,13 @@
                 <ContentControl Style="{StaticResource DeviceHeading}" Tag="{StaticResource AirIcon}" Content="{Binding Name}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PowerControls}" />
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding TargetTemperature, StringFormat={}{0} °C}" />
+                    <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold"
+                               Text="{Binding Value, ElementName=TargetTemperatureSlider, StringFormat={}{0:0} °C}" />
                     <TextBlock Style="{StaticResource FieldLabel}" Text="Целевая температура" />
                 </DockPanel>
-                <Slider Minimum="16" Maximum="30" TickFrequency="1" SmallChange="1" IsSnapToTickEnabled="True"
-                        AutomationProperties.Name="Целевая температура" Value="{Binding TargetTemperature}" />
+                <Slider x:Name="TargetTemperatureSlider" Minimum="16" Maximum="30" TickFrequency="1" SmallChange="1" IsSnapToTickEnabled="True"
+                        AutomationProperties.Name="Целевая температура"
+                        Value="{Binding TargetTemperature, Delay=350, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </DataTemplate>
 
@@ -86,9 +90,14 @@
             <StackPanel>
                 <ContentControl Style="{StaticResource DeviceHeading}" Tag="{StaticResource TemperatureIcon}" Content="{Binding Name}" />
                 <TextBlock FontSize="27" FontWeight="SemiBold" Text="{Binding Temperature, StringFormat={}{0:0.#} °C}" />
-                <TextBlock Margin="0,6,0,4" Style="{StaticResource FieldLabel}" Text="Имитация показаний" />
-                <Slider Minimum="-20" Maximum="50" TickFrequency="0.5" SmallChange="0.5" IsSnapToTickEnabled="True"
-                        AutomationProperties.Name="Имитация показаний температуры" Value="{Binding Temperature}" />
+                <DockPanel Margin="0,6,0,4">
+                    <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold"
+                               Text="{Binding Value, ElementName=TemperatureSlider, StringFormat={}{0:0.#} °C}" />
+                    <TextBlock Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Text="Имитация показаний" />
+                </DockPanel>
+                <Slider x:Name="TemperatureSlider" Minimum="-20" Maximum="50" TickFrequency="0.5" SmallChange="0.5" IsSnapToTickEnabled="True"
+                        AutomationProperties.Name="Имитация показаний температуры"
+                        Value="{Binding Temperature, Delay=350, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </DataTemplate>
 
