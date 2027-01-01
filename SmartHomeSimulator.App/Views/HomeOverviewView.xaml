@@ -8,8 +8,8 @@
         <Style x:Key="PlanMarkerButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="4" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="Padding" Value="2,1" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -18,9 +18,15 @@
                         <Border x:Name="Chrome" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource MutedBrush}" />
+                                <Setter TargetName="Chrome" Property="Background" Value="#F8FAFC" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -37,23 +43,42 @@
                     Command="{Binding DataContext.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
                 <StackPanel>
-                    <Grid Width="36" Height="36">
-                        <Border CornerRadius="10" Background="{StaticResource CanvasBrush}" />
-                        <Border CornerRadius="10" Background="{StaticResource LightGlowBrush}" Opacity="{Binding GlowOpacity}" />
-                        <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.6" StrokeLineJoin="Round"
+                    <Grid Width="32" Height="32" HorizontalAlignment="Center">
+                        <Ellipse>
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#FDE68A" Offset="0" />
+                                    <GradientStop Color="#00FDE68A" Offset="1" />
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Opacity" Value="0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                            <Setter Property="Opacity" Value="{Binding GlowOpacity}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Path Width="28" Height="28" Stretch="Uniform" StrokeThickness="1.7" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
                               Data="{StaticResource LightIcon}">
                             <Path.Style>
                                 <Style TargetType="Path">
                                     <Setter Property="Stroke" Value="{StaticResource MutedBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                            <Setter Property="Stroke" Value="#854D0E" />
+                                            <Setter Property="Stroke" Value="#B45309" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Path.Style>
                         </Path>
                     </Grid>
+                    <TextBlock HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold"
+                               Text="{Binding StatusCaption}" />
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -63,38 +88,57 @@
                     Command="{Binding DataContext.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
                 <StackPanel>
-                    <Grid Width="36" Height="36">
-                        <Border CornerRadius="10" Background="{StaticResource CanvasBrush}">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
+                    <Grid Width="34" Height="32" HorizontalAlignment="Center">
+                        <Path Width="28" Height="28" Stretch="Uniform" StrokeThickness="1.7" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="{StaticResource AirIcon}">
+                            <Path.Style>
+                                <Style TargetType="Path">
+                                    <Setter Property="Stroke" Value="{StaticResource MutedBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource CoolTintBrush}" />
+                                            <Setter Property="Stroke" Value="{StaticResource CoolBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </Border.Style>
-                            <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.6" StrokeLineJoin="Round"
-                                  Data="{StaticResource AirIcon}">
-                                <Path.Style>
-                                    <Style TargetType="Path">
-                                        <Setter Property="Stroke" Value="{StaticResource MutedBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                                <Setter Property="Stroke" Value="{StaticResource CoolBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Path.Style>
-                            </Path>
-                        </Border>
+                            </Path.Style>
+                        </Path>
                         <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                 Fill="{StaticResource CoolBrush}" Margin="0,1,1,0"
+                                 Fill="{StaticResource CoolBrush}"
                                  Visibility="{Binding IsOn, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Path Width="22" Height="8" Stretch="Uniform" Stroke="{StaticResource CoolBrush}"
+                              StrokeThickness="1.2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                              Data="M 1,2 Q 6,6 11,2 T 21,2" Opacity="0.0">
+                            <Path.Style>
+                                <Style TargetType="Path">
+                                    <Setter Property="Opacity" Value="0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                            <Setter Property="Opacity" Value="0.85" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                         From="0.25" To="0.9" Duration="0:0:1.1" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                         To="0" Duration="0:0:0.2" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Path.Style>
+                        </Path>
                     </Grid>
                     <TextBlock HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold"
-                               Text="{Binding TargetTemperature, StringFormat={}{0}°}" />
+                               Text="{Binding StatusCaption}" />
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -104,11 +148,10 @@
                     Command="{Binding DataContext.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
                 <StackPanel>
-                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource CanvasBrush}">
-                        <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.6" StrokeLineJoin="Round"
-                              Stroke="{StaticResource MutedBrush}" Data="{StaticResource TemperatureIcon}" />
-                    </Border>
-                    <TextBlock HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold"
+                    <Path Width="26" Height="26" Stretch="Uniform" StrokeThickness="1.7" StrokeLineJoin="Round"
+                          HorizontalAlignment="Center" Stroke="{StaticResource MutedBrush}"
+                          Data="{StaticResource TemperatureIcon}" />
+                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold"
                                Text="{Binding Temperature, StringFormat={}{0:0.#}°}" />
                 </StackPanel>
             </Button>
@@ -118,31 +161,59 @@
             <Button Style="{StaticResource PlanMarkerButton}" ToolTip="{Binding Name}"
                     Command="{Binding DataContext.SelectDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     CommandParameter="{Binding}">
-                <Border Width="36" Height="36" CornerRadius="10">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsMotionDetected}" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource ActiveTintBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Path Width="18" Height="18" Stretch="Uniform" StrokeThickness="1.6" StrokeLineJoin="Round"
-                          Data="{StaticResource MotionIcon}">
-                        <Path.Style>
-                            <Style TargetType="Path">
-                                <Setter Property="Stroke" Value="{StaticResource MutedBrush}" />
+                <StackPanel>
+                    <Grid Width="32" Height="32" HorizontalAlignment="Center">
+                        <Ellipse StrokeThickness="1.5">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Stroke" Value="Transparent" />
+                                    <Setter Property="Fill" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMotionDetected}" Value="True">
+                                            <Setter Property="Stroke" Value="{StaticResource ActiveBrush}" />
+                                            <Setter Property="Fill" Value="{StaticResource ActiveTintBrush}" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                         From="0.45" To="1" Duration="0:0:0.8" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <Path Width="26" Height="26" Stretch="Uniform" StrokeThickness="1.7" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="{StaticResource MotionIcon}">
+                            <Path.Style>
+                                <Style TargetType="Path">
+                                    <Setter Property="Stroke" Value="{StaticResource MutedBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMotionDetected}" Value="True">
+                                            <Setter Property="Stroke" Value="{StaticResource ActiveBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Path.Style>
+                        </Path>
+                    </Grid>
+                    <TextBlock HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold"
+                               Text="{Binding StatusCaption}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsMotionDetected}" Value="True">
-                                        <Setter Property="Stroke" Value="{StaticResource ActiveBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource ActiveBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </Path.Style>
-                    </Path>
-                </Border>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </Button>
         </DataTemplate>
 
@@ -159,57 +230,57 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <UniformGrid Columns="3" Margin="0,0,0,10">
-            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,8,0">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Комнаты" />
-                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding RoomCount}" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,8,0">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Устройства" />
-                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding DeviceCount}" />
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource Card}" Padding="12,10">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource FieldLabel}" Text="Включено" />
-                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding ActiveDeviceCount}" />
-                </StackPanel>
-            </Border>
-        </UniformGrid>
+        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Комнаты" />
+                <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Text="{Binding RoomCount}" />
+                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Устройства" />
+                <TextBlock Margin="6,0,16,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Text="{Binding DeviceCount}" />
+                <TextBlock Style="{StaticResource MutedText}" VerticalAlignment="Center" Text="Включено" />
+                <TextBlock Margin="6,0,0,0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Text="{Binding ActiveDeviceCount}" />
+            </StackPanel>
+        </Border>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="332" />
             </Grid.ColumnDefinitions>
 
-            <Border BorderBrush="{StaticResource WallBrush}" BorderThickness="8" Background="{StaticResource WallBrush}"
-                    CornerRadius="4" Padding="0">
+            <Border Background="{StaticResource PlanBrush}" BorderBrush="{StaticResource WallBrush}"
+                    BorderThickness="1.5" CornerRadius="6" Padding="8">
                 <Grid>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Rooms}" Margin="0">
+                    <ScrollViewer x:Name="PlanScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                  CanContentScroll="False">
+                        <ItemsControl ItemsSource="{Binding Rooms}"
+                                      ScrollViewer.CanContentScroll="False"
+                                      MinWidth="{Binding ViewportWidth, ElementName=PlanScroll}"
+                                      MinHeight="{Binding ViewportHeight, ElementName=PlanScroll}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid />
+                                    <views:FloorPlanPanel />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border MinWidth="210" MinHeight="168" Background="{StaticResource FloorBrush}"
-                                            BorderBrush="{StaticResource WallBrush}" BorderThickness="3"
-                                            Padding="10">
+                                    <Border Margin="1" Padding="6" CornerRadius="2">
                                         <Border.Style>
                                             <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource FloorBrush}" />
                                                 <Setter Property="BorderBrush" Value="{StaticResource WallBrush}" />
-                                                <Setter Property="BorderThickness" Value="3" />
+                                                <Setter Property="BorderThickness" Value="1.5" />
                                                 <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{StaticResource MutedBrush}" />
+                                                    </Trigger>
                                                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                         <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                                        <Setter Property="BorderThickness" Value="4" />
+                                                        <Setter Property="BorderThickness" Value="2" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -220,10 +291,21 @@
                                                           CommandParameter="{Binding}" />
                                         </Border.InputBindings>
                                         <Grid>
-                                            <Border Background="{StaticResource LightGlowBrush}" Opacity="{Binding LightOpacity}"
-                                                    IsHitTestVisible="False" />
-                                            <DockPanel>
-                                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                            <Border IsHitTestVisible="False" Opacity="{Binding LightOpacity}">
+                                                <Border.Background>
+                                                    <RadialGradientBrush GradientOrigin="0.5,0.16" Center="0.5,0.2" RadiusX="0.62" RadiusY="0.58">
+                                                        <GradientStop Color="#99FDE68A" Offset="0" />
+                                                        <GradientStop Color="#33FDE68A" Offset="0.45" />
+                                                        <GradientStop Color="#00FAFAF9" Offset="1" />
+                                                    </RadialGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <DockPanel Margin="2,0,2,4">
                                                     <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding TemperatureSensors}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
@@ -232,23 +314,127 @@
                                                         </ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <TextBlock Margin="8,0,0,0" FontWeight="SemiBold"
+                                                                <TextBlock Margin="8,0,0,0" FontSize="20" FontWeight="SemiBold"
+                                                                           Foreground="{StaticResource AccentBrush}"
                                                                            Text="{Binding Temperature, StringFormat={}{0:0.#} °C}" />
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}"
-                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                    <TextBlock FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
+                                                               Foreground="{StaticResource TextBrush}"
+                                                               Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding Name}" />
                                                 </DockPanel>
-                                                <ItemsControl ItemsSource="{Binding Devices}"
-                                                              ItemTemplateSelector="{StaticResource OverviewDeviceTemplateSelector}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapPanel />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                </ItemsControl>
-                                            </DockPanel>
+                                                <Grid Grid.Row="1">
+                                                    <Viewbox Stretch="Uniform" Margin="48,36,48,40" IsHitTestVisible="False" Opacity="0.9">
+                                                        <Canvas Width="160" Height="110">
+                                                            <Canvas.Style>
+                                                                <Style TargetType="Canvas">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Living">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Canvas.Style>
+                                                            <Rectangle Canvas.Left="28" Canvas.Top="42" Width="104" Height="28" RadiusX="8" RadiusY="8"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Rectangle Canvas.Left="34" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Rectangle Canvas.Left="98" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Ellipse Canvas.Left="62" Canvas.Top="74" Width="36" Height="18"
+                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                     Fill="{StaticResource FurnitureFillBrush}" />
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <Viewbox Stretch="Uniform" Margin="10,34,72,36" IsHitTestVisible="False" Opacity="0.9">
+                                                        <Canvas Width="160" Height="110">
+                                                            <Canvas.Style>
+                                                                <Style TargetType="Canvas">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Bedroom">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Canvas.Style>
+                                                            <Rectangle Canvas.Left="42" Canvas.Top="42" Width="76" Height="44" RadiusX="6" RadiusY="6"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Rectangle Canvas.Left="50" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                       Fill="White" />
+                                                            <Rectangle Canvas.Left="84" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                       Fill="White" />
+                                                            <Rectangle Canvas.Left="124" Canvas.Top="46" Width="14" Height="36" RadiusX="2" RadiusY="2"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <Viewbox Stretch="Uniform" Margin="28,36,64,16" IsHitTestVisible="False" Opacity="0.9">
+                                                        <Canvas Width="160" Height="110">
+                                                            <Canvas.Style>
+                                                                <Style TargetType="Canvas">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Kitchen">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Canvas.Style>
+                                                            <Rectangle Canvas.Left="24" Canvas.Top="48" Width="112" Height="16" RadiusX="2" RadiusY="2"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Rectangle Canvas.Left="24" Canvas.Top="48" Width="16" Height="40"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Ellipse Canvas.Left="34" Canvas.Top="51" Width="8" Height="8"
+                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
+                                                            <Ellipse Canvas.Left="48" Canvas.Top="51" Width="8" Height="8"
+                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
+                                                            <Rectangle Canvas.Left="70" Canvas.Top="72" Width="44" Height="22" RadiusX="3" RadiusY="3"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <Viewbox Stretch="Uniform" Margin="70,40" IsHitTestVisible="False" Opacity="0.85">
+                                                        <Canvas Width="160" Height="110">
+                                                            <Canvas.Style>
+                                                                <Style TargetType="Canvas">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Neutral">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Canvas.Style>
+                                                            <Rectangle Canvas.Left="48" Canvas.Top="18" Width="64" Height="10"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                            <Rectangle Canvas.Left="40" Canvas.Top="46" Width="80" Height="36" RadiusX="4" RadiusY="4"
+                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                       Fill="{StaticResource FurnitureFillBrush}" />
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <ItemsControl ItemsSource="{Binding Devices}"
+                                                                  ItemTemplateSelector="{StaticResource OverviewDeviceTemplateSelector}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <views:RoomInteriorPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </Grid>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -258,7 +444,6 @@
                     <TextBlock Text="Создайте первую комнату, чтобы увидеть схему дома.">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyState}">
-                                <Setter Property="Foreground" Value="{StaticResource SurfaceBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding RoomCount}" Value="0">
                                         <Setter Property="Visibility" Value="Visible" />

@@ -25,6 +25,7 @@ public class MainViewModel : ViewModelBase
     private string _newRoomName = string.Empty;
     private string _newDeviceName = string.Empty;
     private DeviceTypeOption? _selectedDeviceType;
+    private int _selectedTabIndex;
 
     public MainViewModel()
     {
@@ -61,6 +62,24 @@ public class MainViewModel : ViewModelBase
     public ObservableCollection<DeviceViewModelBase> Devices { get; }
 
     public ObservableCollection<HomeEvent> EventLog => _eventLog.Entries;
+
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set
+        {
+            if (_selectedTabIndex == value)
+            {
+                return;
+            }
+
+            _selectedTabIndex = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EventLogRowHeight));
+        }
+    }
+
+    public GridLength EventLogRowHeight => new(_selectedTabIndex == 0 ? 92 : 150);
 
     public Room? SelectedRoom
     {

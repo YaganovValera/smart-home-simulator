@@ -24,6 +24,9 @@ public class MotionSensorViewModel : DeviceViewModelBase
 
             _sensor.SetMotionDetected(value);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(StatusCaption));
         }
     }
+
+    public string StatusCaption => IsMotionDetected ? "Движение" : "Тихо";
 }

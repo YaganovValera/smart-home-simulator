@@ -31,10 +31,13 @@ public class LightDeviceViewModel : DeviceViewModelBase, IDisposable
             _device.SetBrightness(value);
             OnPropertyChanged();
             OnPropertyChanged(nameof(GlowOpacity));
+            OnPropertyChanged(nameof(StatusCaption));
         }
     }
 
     public double GlowOpacity => IsOn ? Brightness / 100.0 : 0;
+
+    public string StatusCaption => IsOn ? $"{Brightness}%" : "Выкл";
 
     public ICommand TurnOnCommand { get; }
 
@@ -59,5 +62,6 @@ public class LightDeviceViewModel : DeviceViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(IsOn));
         OnPropertyChanged(nameof(GlowOpacity));
+        OnPropertyChanged(nameof(StatusCaption));
     }
 }

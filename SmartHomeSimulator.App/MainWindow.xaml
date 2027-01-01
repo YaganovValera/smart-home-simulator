@@ -116,7 +116,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="150" />
+            <RowDefinition Height="{Binding EventLogRowHeight}" />
         </Grid.RowDefinitions>
 
         <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
@@ -214,7 +214,7 @@
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedRoom.Name}"
                            Text="{Binding SelectedRoom.Name, FallbackValue='Комната не выбрана'}" />
 
-                <TabControl Grid.Row="2">
+                <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}">
                     <TabItem Header="Обзор дома">
                         <views:HomeOverviewView DataContext="{Binding Overview}" />
                     </TabItem>

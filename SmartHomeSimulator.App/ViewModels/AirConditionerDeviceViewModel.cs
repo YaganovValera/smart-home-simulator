@@ -18,6 +18,8 @@ public class AirConditionerDeviceViewModel : DeviceViewModelBase, IDisposable
 
     public bool IsOn => _device.IsOn;
 
+    public string StatusCaption => IsOn ? $"{TargetTemperature} °C" : "Выкл";
+
     public int TargetTemperature
     {
         get => _device.TargetTemperature;
@@ -30,6 +32,7 @@ public class AirConditionerDeviceViewModel : DeviceViewModelBase, IDisposable
 
             _device.SetTargetTemperature(value);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(StatusCaption));
         }
     }
 
@@ -55,5 +58,6 @@ public class AirConditionerDeviceViewModel : DeviceViewModelBase, IDisposable
     private void OnPowerStateChanged(object? sender, EventArgs e)
     {
         OnPropertyChanged(nameof(IsOn));
+        OnPropertyChanged(nameof(StatusCaption));
     }
 }
