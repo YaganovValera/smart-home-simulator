@@ -84,7 +84,7 @@ public class HomeJsonSerializer
                 ValidateId(deviceData.Id, ids);
                 var device = RestoreDevice(deviceData);
                 devices.Add(device.Id, device);
-                room.AddDevice(device);
+                home.AddDevice(room.Id, device);
             }
         }
 
@@ -102,7 +102,7 @@ public class HomeJsonSerializer
                 rule.Disable();
             }
 
-            home.Automation.AddRule(rule);
+            home.AddRule(rule);
         }
 
         return home;

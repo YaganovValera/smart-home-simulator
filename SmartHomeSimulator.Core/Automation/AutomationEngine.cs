@@ -8,7 +8,7 @@ public class AutomationEngine
 
     public event EventHandler<RuleExecutedEventArgs>? RuleExecuted;
 
-    public void AddRule(AutomationRule rule)
+    internal void AddRule(AutomationRule rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 
@@ -28,7 +28,7 @@ public class AutomationEngine
         rule.Connect();
     }
 
-    public void RemoveRule(Guid ruleId)
+    internal void RemoveRule(Guid ruleId)
     {
         var rule = _rules.FirstOrDefault(existing => existing.Id == ruleId);
         if (rule is null)
@@ -41,7 +41,7 @@ public class AutomationEngine
         _rules.Remove(rule);
     }
 
-    public void RemoveRulesForDevice(Guid deviceId)
+    internal void RemoveRulesForDevice(Guid deviceId)
     {
         var rules = _rules.Where(rule => rule.Source.Id == deviceId || (rule.Target as Device)?.Id == deviceId)
             .ToArray();

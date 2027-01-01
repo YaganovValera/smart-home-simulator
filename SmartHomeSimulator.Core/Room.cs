@@ -47,9 +47,14 @@ public class Room : INotifyPropertyChanged
         return name.Trim();
     }
 
-    public void AddDevice(Device device)
+    internal void AddDevice(Device device)
     {
         ArgumentNullException.ThrowIfNull(device);
+        if (_devices.Any(existing => existing.Id == device.Id || ReferenceEquals(existing, device)))
+        {
+            throw new InvalidOperationException("Устройство уже добавлено в комнату.");
+        }
+
         _devices.Add(device);
     }
 

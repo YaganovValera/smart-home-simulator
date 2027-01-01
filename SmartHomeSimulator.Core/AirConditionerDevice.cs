@@ -1,6 +1,6 @@
 namespace SmartHomeSimulator.Core;
 
-public class AirConditionerDevice : Device, ISwitchable
+public class AirConditionerDevice : SwitchableDevice
 {
     public const int MinTargetTemperature = 16;
     public const int MaxTargetTemperature = 30;
@@ -14,37 +14,10 @@ public class AirConditionerDevice : Device, ISwitchable
     internal AirConditionerDevice(Guid id, string name)
         : base(id, name)
     {
-        IsOn = false;
         TargetTemperature = DefaultTargetTemperature;
     }
 
-    public bool IsOn { get; private set; }
-
     public int TargetTemperature { get; private set; }
-
-    public event EventHandler? PowerStateChanged;
-
-    public void TurnOn()
-    {
-        if (IsOn)
-        {
-            return;
-        }
-
-        IsOn = true;
-        PowerStateChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void TurnOff()
-    {
-        if (!IsOn)
-        {
-            return;
-        }
-
-        IsOn = false;
-        PowerStateChanged?.Invoke(this, EventArgs.Empty);
-    }
 
     public void SetTargetTemperature(int temperature)
     {

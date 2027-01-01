@@ -84,7 +84,7 @@ public class HomeJsonSerializerTests
         var room = Assert.Single(home.Rooms);
         var sensor = Assert.Single(room.Devices.OfType<TemperatureSensor>());
         var air = Assert.Single(room.Devices.OfType<AirConditionerDevice>());
-        home.Automation.AddRule(new TemperatureRule(
+        home.AddRule(new TemperatureRule(
             "Охлаждение", sensor, 27, TemperatureComparison.GreaterThan, air, AutomationAction.TurnOff));
         var restored = _serializer.Deserialize(_serializer.Serialize(home));
         var restoredRoom = Assert.Single(restored.Rooms);
@@ -214,16 +214,16 @@ public class HomeJsonSerializerTests
         air.TurnOn();
         temperature.SetTemperature(30.5);
         motion.SetMotionDetected(true);
-        room.AddDevice(light);
-        room.AddDevice(air);
-        room.AddDevice(temperature);
-        room.AddDevice(motion);
         home.AddRoom(room);
-        home.Automation.AddRule(new TemperatureRule(
+        home.AddDevice(room.Id, light);
+        home.AddDevice(room.Id, air);
+        home.AddDevice(room.Id, temperature);
+        home.AddDevice(room.Id, motion);
+        home.AddRule(new TemperatureRule(
             "Освещение", temperature, 25.5, TemperatureComparison.GreaterThan, light, AutomationAction.TurnOn));
         var motionRule = new MotionRule("Отключение", motion, true, air, AutomationAction.TurnOff);
         motionRule.Disable();
-        home.Automation.AddRule(motionRule);
+        home.AddRule(motionRule);
         return home;
     }
 }

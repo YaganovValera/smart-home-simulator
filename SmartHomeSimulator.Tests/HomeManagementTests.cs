@@ -104,11 +104,10 @@ public class HomeManagementTests
         var secondRoom = new Room("Вторая комната");
         var secondSensor = new MotionSensor("Второй датчик");
         var secondLight = new LightDevice("Вторая лампа");
-        secondRoom.AddDevice(secondSensor);
-        secondRoom.AddDevice(secondLight);
         home.AddRoom(secondRoom);
+        home.AddDevice(secondRoom.Id, secondSensor);
+        home.AddDevice(secondRoom.Id, secondLight);
         AddMotionRule(home, sensor, light);
-        AddMotionRule(home, secondSensor, light);
         var unrelatedRule = AddMotionRule(home, secondSensor, secondLight);
 
         home.RemoveRoom(room.Id);
@@ -151,16 +150,16 @@ public class HomeManagementTests
         var room = new Room("Комната");
         var sensor = new MotionSensor("Датчик");
         var light = new LightDevice("Лампа");
-        room.AddDevice(sensor);
-        room.AddDevice(light);
         home.AddRoom(room);
+        home.AddDevice(room.Id, sensor);
+        home.AddDevice(room.Id, light);
         return (home, room, sensor, light);
     }
 
     private static MotionRule AddMotionRule(SmartHome home, MotionSensor sensor, LightDevice light)
     {
         var rule = new MotionRule("Освещение", sensor, true, light, AutomationAction.TurnOn);
-        home.Automation.AddRule(rule);
+        home.AddRule(rule);
         return rule;
     }
 }

@@ -7,7 +7,7 @@ namespace SmartHomeSimulator.App.ViewModels;
 
 public class AutomationViewModel : ViewModelBase
 {
-    private readonly AutomationEngine _engine;
+    private readonly SmartHome _home;
     private Room? _room;
     private string _ruleName = string.Empty;
     private string _errorMessage = string.Empty;
@@ -17,9 +17,9 @@ public class AutomationViewModel : ViewModelBase
     private AutomationDeviceOption? _selectedTarget;
     private AutomationActionOption? _selectedAction;
 
-    public AutomationViewModel(AutomationEngine engine)
+    public AutomationViewModel(SmartHome home)
     {
-        _engine = engine;
+        _home = home;
         Sensors = [];
         Conditions = [];
         Targets = [];
@@ -215,7 +215,7 @@ public class AutomationViewModel : ViewModelBase
         try
         {
             var rule = BuildRule();
-            _engine.AddRule(rule);
+            _home.AddRule(rule);
             Rules.Add(new AutomationRuleViewModel(rule, DeleteRule));
             RuleName = string.Empty;
             ErrorMessage = string.Empty;
@@ -275,7 +275,7 @@ public class AutomationViewModel : ViewModelBase
 
     private void DeleteRule(AutomationRule rule)
     {
-        _engine.RemoveRule(rule.Id);
+        _home.RemoveRule(rule.Id);
         var viewModel = Rules.FirstOrDefault(item => item.Id == rule.Id);
         if (viewModel is not null)
         {
@@ -292,7 +292,7 @@ public class AutomationViewModel : ViewModelBase
         }
 
         var deviceIds = _room.Devices.Select(device => device.Id).ToHashSet();
-        foreach (var rule in _engine.Rules)
+        foreach (var rule in _home.Automation.Rules)
         {
             if (deviceIds.Contains(rule.Source.Id))
             {

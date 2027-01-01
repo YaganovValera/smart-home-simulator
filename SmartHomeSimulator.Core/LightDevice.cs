@@ -1,6 +1,6 @@
 namespace SmartHomeSimulator.Core;
 
-public class LightDevice : Device, ISwitchable
+public class LightDevice : SwitchableDevice
 {
     public const int MinBrightness = 0;
     public const int MaxBrightness = 100;
@@ -14,37 +14,10 @@ public class LightDevice : Device, ISwitchable
     internal LightDevice(Guid id, string name)
         : base(id, name)
     {
-        IsOn = false;
         Brightness = DefaultBrightness;
     }
 
-    public bool IsOn { get; private set; }
-
     public int Brightness { get; private set; }
-
-    public event EventHandler? PowerStateChanged;
-
-    public void TurnOn()
-    {
-        if (IsOn)
-        {
-            return;
-        }
-
-        IsOn = true;
-        PowerStateChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void TurnOff()
-    {
-        if (!IsOn)
-        {
-            return;
-        }
-
-        IsOn = false;
-        PowerStateChanged?.Invoke(this, EventArgs.Empty);
-    }
 
     public void SetBrightness(int brightness)
     {

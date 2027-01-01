@@ -7,10 +7,12 @@ public class RoomTests
     [Fact]
     public void AddDevice_AddsDeviceToCollection()
     {
+        var home = new SmartHome("Дом");
         var room = new Room("Кухня");
         var light = new LightDevice("Потолочная лампа");
+        home.AddRoom(room);
 
-        room.AddDevice(light);
+        home.AddDevice(room.Id, light);
 
         Assert.Single(room.Devices);
         Assert.Same(light, room.Devices[0]);
@@ -19,9 +21,11 @@ public class RoomTests
     [Fact]
     public void AddDevice_Null_ThrowsArgumentNullException()
     {
+        var home = new SmartHome("Дом");
         var room = new Room("Кухня");
+        home.AddRoom(room);
 
-        Assert.Throws<ArgumentNullException>(() => room.AddDevice(null!));
+        Assert.Throws<ArgumentNullException>(() => home.AddDevice(room.Id, null!));
     }
 
     [Theory]

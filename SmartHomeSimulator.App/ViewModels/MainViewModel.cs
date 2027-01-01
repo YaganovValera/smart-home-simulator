@@ -1,22 +1,20 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
+using SmartHomeSimulator.App.Services;
 using SmartHomeSimulator.Core;
-using SmartHomeSimulator.Core.Automation;
-using SmartHomeSimulator.Core.Persistence;
 
 namespace SmartHomeSimulator.App.ViewModels;
 
 public class MainViewModel : ViewModelBase
 {
-    private const int MaxEventLogEntries = 50;
     private const string JsonFileFilter = "Конфигурация дома (*.json)|*.json";
 
-    private readonly HomeJsonSerializer _serializer = new();
+    private readonly HomeFileService _fileService = new();
+    private readonly HomeEventLog _eventLog = new();
     private SmartHome _home;
     private Room? _selectedRoom;
     private DeviceViewModelBase? _selectedDevice;
@@ -30,11 +28,10 @@ public class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         _home = new SmartHome("Умный дом");
-        _home.Automation.RuleExecuted += OnRuleExecuted;
-        Automation = new AutomationViewModel(_home.Automation);
+        _eventLog.Attach(_home);
+        Automation = new AutomationViewModel(_home);
         Rooms = [];
         Devices = [];
-        EventLog = [];
         SaveHomeCommand = new RelayCommand(SaveHome);
         LoadHomeCommand = new RelayCommand(LoadHome);
         AddRoomCommand = new RelayCommand(AddRoom, () => !string.IsNullOrWhiteSpace(NewRoomName));
@@ -58,7 +55,7 @@ public class MainViewModel : ViewModelBase
 
     public ObservableCollection<DeviceViewModelBase> Devices { get; }
 
-    public ObservableCollection<string> EventLog { get; }
+    public ObservableCollection<HomeEvent> EventLog => _eventLog.Entries;
 
     public Room? SelectedRoom
     {
@@ -215,41 +212,13 @@ public class MainViewModel : ViewModelBase
 
         try
         {
-            var json = _serializer.Serialize(_home);
-            WriteConfiguration(dialog.FileName, json);
-            AppendManagementEvent($"Дом «{HomeName}» сохранён");
+            _fileService.Save(dialog.FileName, _home);
+            _eventLog.RecordHomeSaved(HomeName);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ArgumentException or InvalidOperationException or JsonException or NotSupportedException)
         {
             MessageBox.Show(exception.Message, "Не удалось сохранить дом", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
-    private static void WriteConfiguration(string path, string json)
-    {
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
-        var temporaryFileCreated = false;
-        try
-        {
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                temporaryFileCreated = true;
-                using var writer = new StreamWriter(stream);
-                writer.Write(json);
-                writer.Flush();
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-            temporaryFileCreated = false;
-        }
-        finally
-        {
-            if (temporaryFileCreated)
-            {
-                File.Delete(temporaryPath);
-            }
         }
     }
 
@@ -264,7 +233,7 @@ public class MainViewModel : ViewModelBase
         SmartHome home;
         try
         {
-            home = _serializer.Deserialize(File.ReadAllText(dialog.FileName));
+            home = _fileService.Load(dialog.FileName);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ArgumentException or JsonException or NotSupportedException)
@@ -285,34 +254,21 @@ public class MainViewModel : ViewModelBase
     private void ReplaceHome(SmartHome home)
     {
         SelectedRoom = null;
-        _home.Automation.RuleExecuted -= OnRuleExecuted;
-        foreach (var room in _home.Rooms)
-        {
-            foreach (var device in room.Devices)
-            {
-                UnsubscribeSensor(device);
-            }
-        }
-
+        _eventLog.Detach();
         foreach (var rule in _home.Automation.Rules.ToArray())
         {
-            _home.Automation.RemoveRule(rule.Id);
+            _home.RemoveRule(rule.Id);
         }
 
         _home = home;
-        _home.Automation.RuleExecuted += OnRuleExecuted;
-        Automation = new AutomationViewModel(_home.Automation);
+        _eventLog.Attach(_home);
+        Automation = new AutomationViewModel(_home);
         OnPropertyChanged(nameof(Automation));
         OnPropertyChanged(nameof(HomeName));
 
         Rooms.Clear();
         foreach (var room in _home.Rooms)
         {
-            foreach (var device in room.Devices)
-            {
-                SubscribeSensor(device);
-            }
-
             Rooms.Add(room);
         }
 
@@ -320,8 +276,8 @@ public class MainViewModel : ViewModelBase
         NewRoomName = string.Empty;
         NewDeviceName = string.Empty;
         SelectedDeviceType = DeviceTypes[0];
-        EventLog.Clear();
-        AppendManagementEvent($"Дом «{HomeName}» загружен");
+        _eventLog.Clear();
+        _eventLog.RecordHomeLoaded(HomeName);
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -349,14 +305,17 @@ public class MainViewModel : ViewModelBase
                 case Room room:
                     var oldRoomName = room.Name;
                     room.Rename(RenameName);
-                    AppendManagementEvent($"Комната «{oldRoomName}» переименована в «{room.Name}»");
+                    _eventLog.RecordRoomRenamed(room, oldRoomName);
                     break;
                 case DeviceViewModelBase device:
                     var oldDeviceName = device.Name;
                     device.Rename(RenameName);
                     Automation.RefreshDeviceNames();
-                    AppendManagementEvent(
-                        $"{SelectedRoom?.Name} | Устройство «{oldDeviceName}» переименовано в «{device.Name}»");
+                    if (SelectedRoom is { } selectedRoom)
+                    {
+                        _eventLog.RecordDeviceRenamed(selectedRoom, device.Device, oldDeviceName);
+                    }
+
                     break;
             }
 
@@ -381,13 +340,13 @@ public class MainViewModel : ViewModelBase
         _home.RemoveRoom(room.Id);
         foreach (var device in devices)
         {
-            UnsubscribeSensor(device);
+            _eventLog.UnsubscribeDevice(device);
         }
 
         Rooms.Remove(room);
         SelectedRoom = Rooms.FirstOrDefault();
         Automation.ClearDraft();
-        AppendManagementEvent($"Комната «{room.Name}» удалена");
+        _eventLog.RecordRoomRemoved(room);
     }
 
     private void RemoveDevice()
@@ -401,25 +360,19 @@ public class MainViewModel : ViewModelBase
         }
 
         _home.RemoveDevice(room.Id, viewModel.Device.Id);
-        UnsubscribeSensor(viewModel.Device);
+        _eventLog.UnsubscribeDevice(viewModel.Device);
         (viewModel as IDisposable)?.Dispose();
         SelectedDevice = null;
         Devices.Remove(viewModel);
         Automation.RefreshDeviceOptions();
         Automation.RefreshDisplayedRules();
-        AppendManagementEvent($"{room.Name} | Устройство «{viewModel.Name}» удалено");
+        _eventLog.RecordDeviceRemoved(room, viewModel.Device);
     }
 
     private static bool ConfirmRemoval(string message)
     {
         return MessageBox.Show(message, "Подтверждение удаления", MessageBoxButton.YesNo,
             MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
-    }
-
-    private void AppendManagementEvent(string message)
-    {
-        var time = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        AppendEvent($"{time} | {message}");
     }
 
     private void AddRoom()
@@ -446,8 +399,8 @@ public class MainViewModel : ViewModelBase
         }
 
         var device = type.Create(NewDeviceName);
-        room.AddDevice(device);
-        SubscribeSensor(device);
+        _home.AddDevice(room.Id, device);
+        _eventLog.SubscribeDevice(device);
         ShowDevice(device);
         NewDeviceName = string.Empty;
         Automation.RefreshDeviceOptions();
@@ -490,132 +443,6 @@ public class MainViewModel : ViewModelBase
         {
             Devices.Add(viewModel);
         }
-    }
-
-    private void SubscribeSensor(Device device)
-    {
-        switch (device)
-        {
-            case TemperatureSensor temperatureSensor:
-                temperatureSensor.TemperatureChanged += OnTemperatureChanged;
-                break;
-            case MotionSensor motionSensor:
-                motionSensor.MotionChanged += OnMotionChanged;
-                break;
-        }
-    }
-
-    private void UnsubscribeSensor(Device device)
-    {
-        switch (device)
-        {
-            case TemperatureSensor temperatureSensor:
-                temperatureSensor.TemperatureChanged -= OnTemperatureChanged;
-                break;
-            case MotionSensor motionSensor:
-                motionSensor.MotionChanged -= OnMotionChanged;
-                break;
-        }
-    }
-
-    private void OnTemperatureChanged(object? sender, SensorReadingChangedEventArgs<double> args)
-    {
-        if (sender is TemperatureSensor sensor && FindRoom(sensor) is { } room)
-        {
-            AppendTemperatureEvent(room, sensor, args);
-        }
-    }
-
-    private void OnMotionChanged(object? sender, SensorReadingChangedEventArgs<bool> args)
-    {
-        if (sender is MotionSensor sensor && FindRoom(sensor) is { } room)
-        {
-            AppendMotionEvent(room, sensor, args);
-        }
-    }
-
-    private void OnRuleExecuted(object? sender, RuleExecutedEventArgs args)
-    {
-        var room = FindRoom(args.Rule.Source);
-        var time = args.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        var target = args.Rule.Target as Device;
-        var deviceKind = target switch
-        {
-            AirConditionerDevice => "кондиционер",
-            LightDevice => "лампа",
-            _ => "устройство"
-        };
-        var deviceName = target?.Name ?? "устройство";
-        var result = DescribePowerResult(target, args.Rule.Action);
-        var roomName = room?.Name ?? "—";
-        AppendEvent(
-            $"{time} | {roomName} | Правило «{args.Rule.Name}»: {deviceKind} «{deviceName}» {result}");
-    }
-
-    private void AppendTemperatureEvent(
-        Room room,
-        TemperatureSensor sensor,
-        SensorReadingChangedEventArgs<double> args)
-    {
-        var time = args.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        var previous = FormatTemperature(args.PreviousValue);
-        var current = FormatTemperature(args.CurrentValue);
-        AppendEvent($"{time} | {room.Name} | {sensor.Name}: {previous} → {current} °C");
-    }
-
-    private void AppendMotionEvent(
-        Room room,
-        MotionSensor sensor,
-        SensorReadingChangedEventArgs<bool> args)
-    {
-        var time = args.OccurredAtUtc.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        var previous = DescribeMotion(args.PreviousValue);
-        var current = DescribeMotion(args.CurrentValue);
-        AppendEvent($"{time} | {room.Name} | {sensor.Name}: {previous} → {current}");
-    }
-
-    private void AppendEvent(string message)
-    {
-        EventLog.Insert(0, message);
-
-        while (EventLog.Count > MaxEventLogEntries)
-        {
-            EventLog.RemoveAt(EventLog.Count - 1);
-        }
-    }
-
-    private Room? FindRoom(Device device)
-    {
-        foreach (var room in _home.Rooms)
-        {
-            if (room.Devices.Any(existing => existing.Id == device.Id))
-            {
-                return room;
-            }
-        }
-
-        return null;
-    }
-
-    private static string DescribePowerResult(Device? target, AutomationAction action)
-    {
-        var turnedOn = action == AutomationAction.TurnOn;
-        if (target is LightDevice)
-        {
-            return turnedOn ? "включена" : "выключена";
-        }
-
-        return turnedOn ? "включён" : "выключен";
-    }
-
-    private static string DescribeMotion(bool detected)
-    {
-        return detected ? "движение обнаружено" : "нет движения";
-    }
-
-    private static string FormatTemperature(double temperature)
-    {
-        return temperature.ToString("0.#", CultureInfo.CurrentCulture);
     }
 
     public sealed record DeviceTypeOption(string Name, Func<string, Device> Create);
