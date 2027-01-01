@@ -7,9 +7,9 @@ namespace SmartHomeSimulator.App.ViewModels;
 public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
 {
     private readonly Room _room;
+    private readonly List<LightDeviceViewModel> _lights;
     private bool _isSelected;
     private double _lightOpacity;
-    private string _interiorKind;
 
     public RoomOverviewViewModel(Room room, IEnumerable<DeviceViewModelBase> devices)
     {
@@ -17,7 +17,8 @@ public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
         _room.PropertyChanged += OnRoomPropertyChanged;
         Devices = new ObservableCollection<DeviceViewModelBase>(devices);
         TemperatureSensors = [];
-        Lights = [];
+        _lights = [];
+        FurnitureIndex = ResolveFurnitureIndex(_room.Id);
         foreach (var device in Devices)
         {
             device.PropertyChanged += OnDevicePropertyChanged;
@@ -28,11 +29,10 @@ public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
 
             if (device is LightDeviceViewModel light)
             {
-                Lights.Add(light);
+                _lights.Add(light);
             }
         }
 
-        _interiorKind = ResolveInteriorKind(_room.Name);
         RefreshLighting();
     }
 
@@ -42,13 +42,11 @@ public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
 
     public string Name => _room.Name;
 
-    public string InteriorKind => _interiorKind;
+    public int FurnitureIndex { get; }
 
     public ObservableCollection<DeviceViewModelBase> Devices { get; }
 
     public ObservableCollection<TemperatureSensorViewModel> TemperatureSensors { get; }
-
-    public ObservableCollection<LightDeviceViewModel> Lights { get; }
 
     public bool IsSelected
     {
@@ -91,20 +89,10 @@ public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
 
     private void OnRoomPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(Room.Name))
+        if (e.PropertyName == nameof(Room.Name))
         {
-            return;
+            OnPropertyChanged(nameof(Name));
         }
-
-        OnPropertyChanged(nameof(Name));
-        var interiorKind = ResolveInteriorKind(_room.Name);
-        if (_interiorKind == interiorKind)
-        {
-            return;
-        }
-
-        _interiorKind = interiorKind;
-        OnPropertyChanged(nameof(InteriorKind));
     }
 
     private void OnDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -118,36 +106,24 @@ public sealed class RoomOverviewViewModel : ViewModelBase, IDisposable
 
     private void RefreshLighting()
     {
-        var brightness = Lights
+        var brightness = _lights
             .Where(light => light.IsOn)
             .Select(light => light.Brightness)
             .DefaultIfEmpty(0)
             .Max();
-        LightOpacity = brightness / 100.0 * 0.28;
+        LightOpacity = brightness <= 0 ? 0 : brightness / 100.0 * 0.62;
     }
 
-    private static string ResolveInteriorKind(string name)
+    private static int ResolveFurnitureIndex(Guid id)
     {
-        if (ContainsAny(name, "гостин", "зал", "living"))
+        Span<byte> bytes = stackalloc byte[16];
+        id.TryWriteBytes(bytes);
+        var hash = 23;
+        foreach (var value in bytes)
         {
-            return "Living";
+            hash = unchecked(hash * 397 + value);
         }
 
-        if (ContainsAny(name, "спальн", "bedroom"))
-        {
-            return "Bedroom";
-        }
-
-        if (ContainsAny(name, "кухн", "kitchen"))
-        {
-            return "Kitchen";
-        }
-
-        return "Neutral";
-    }
-
-    private static bool ContainsAny(string name, params string[] parts)
-    {
-        return parts.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
+        return (hash & int.MaxValue) % 4;
     }
 }

@@ -293,9 +293,9 @@
                                         <Grid>
                                             <Border IsHitTestVisible="False" Opacity="{Binding LightOpacity}">
                                                 <Border.Background>
-                                                    <RadialGradientBrush GradientOrigin="0.5,0.16" Center="0.5,0.2" RadiusX="0.62" RadiusY="0.58">
-                                                        <GradientStop Color="#99FDE68A" Offset="0" />
-                                                        <GradientStop Color="#33FDE68A" Offset="0.45" />
+                                                    <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.72" RadiusY="0.72">
+                                                        <GradientStop Color="#B3FDE68A" Offset="0" />
+                                                        <GradientStop Color="#66FDE68A" Offset="0.48" />
                                                         <GradientStop Color="#00FAFAF9" Offset="1" />
                                                     </RadialGradientBrush>
                                                 </Border.Background>
@@ -325,115 +325,77 @@
                                                                Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                                ToolTip="{Binding Name}" />
                                                 </DockPanel>
-                                                <Grid Grid.Row="1">
-                                                    <Viewbox Stretch="Uniform" Margin="48,36,48,40" IsHitTestVisible="False" Opacity="0.9">
-                                                        <Canvas Width="160" Height="110">
-                                                            <Canvas.Style>
-                                                                <Style TargetType="Canvas">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Living">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Canvas.Style>
-                                                            <Rectangle Canvas.Left="28" Canvas.Top="42" Width="104" Height="28" RadiusX="8" RadiusY="8"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Rectangle Canvas.Left="34" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Rectangle Canvas.Left="98" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Ellipse Canvas.Left="62" Canvas.Top="74" Width="36" Height="18"
-                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                     Fill="{StaticResource FurnitureFillBrush}" />
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <Viewbox Stretch="Uniform" Margin="10,34,72,36" IsHitTestVisible="False" Opacity="0.9">
-                                                        <Canvas Width="160" Height="110">
-                                                            <Canvas.Style>
-                                                                <Style TargetType="Canvas">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Bedroom">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Canvas.Style>
-                                                            <Rectangle Canvas.Left="42" Canvas.Top="42" Width="76" Height="44" RadiusX="6" RadiusY="6"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Rectangle Canvas.Left="50" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                       Fill="White" />
-                                                            <Rectangle Canvas.Left="84" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                       Fill="White" />
-                                                            <Rectangle Canvas.Left="124" Canvas.Top="46" Width="14" Height="36" RadiusX="2" RadiusY="2"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <Viewbox Stretch="Uniform" Margin="28,36,64,16" IsHitTestVisible="False" Opacity="0.9">
-                                                        <Canvas Width="160" Height="110">
-                                                            <Canvas.Style>
-                                                                <Style TargetType="Canvas">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Kitchen">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Canvas.Style>
-                                                            <Rectangle Canvas.Left="24" Canvas.Top="48" Width="112" Height="16" RadiusX="2" RadiusY="2"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Rectangle Canvas.Left="24" Canvas.Top="48" Width="16" Height="40"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Ellipse Canvas.Left="34" Canvas.Top="51" Width="8" Height="8"
-                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
-                                                            <Ellipse Canvas.Left="48" Canvas.Top="51" Width="8" Height="8"
-                                                                     Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
-                                                            <Rectangle Canvas.Left="70" Canvas.Top="72" Width="44" Height="22" RadiusX="3" RadiusY="3"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <Viewbox Stretch="Uniform" Margin="70,40" IsHitTestVisible="False" Opacity="0.85">
-                                                        <Canvas Width="160" Height="110">
-                                                            <Canvas.Style>
-                                                                <Style TargetType="Canvas">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding InteriorKind}" Value="Neutral">
-                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Canvas.Style>
-                                                            <Rectangle Canvas.Left="48" Canvas.Top="18" Width="64" Height="10"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                            <Rectangle Canvas.Left="40" Canvas.Top="46" Width="80" Height="36" RadiusX="4" RadiusY="4"
-                                                                       Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
-                                                                       Fill="{StaticResource FurnitureFillBrush}" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                <views:RoomLayoutPanel Grid.Row="1" FurnitureIndex="{Binding FurnitureIndex}">
+                                                    <Grid IsHitTestVisible="False" Opacity="0.9">
+                                                        <Viewbox Stretch="Uniform">
+                                                            <Canvas Width="160" Height="110">
+                                                                <Rectangle Canvas.Left="28" Canvas.Top="42" Width="104" Height="28" RadiusX="8" RadiusY="8"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Rectangle Canvas.Left="34" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Rectangle Canvas.Left="98" Canvas.Top="34" Width="28" Height="16" RadiusX="4" RadiusY="4"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Ellipse Canvas.Left="62" Canvas.Top="74" Width="36" Height="18"
+                                                                         Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                         Fill="{StaticResource FurnitureFillBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <Viewbox Stretch="Uniform">
+                                                            <Canvas Width="160" Height="110">
+                                                                <Rectangle Canvas.Left="42" Canvas.Top="42" Width="76" Height="44" RadiusX="6" RadiusY="6"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Rectangle Canvas.Left="50" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                           Fill="White" />
+                                                                <Rectangle Canvas.Left="84" Canvas.Top="48" Width="26" Height="12" RadiusX="3" RadiusY="3"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                           Fill="White" />
+                                                                <Rectangle Canvas.Left="124" Canvas.Top="46" Width="14" Height="36" RadiusX="2" RadiusY="2"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.5"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <Viewbox Stretch="Uniform">
+                                                            <Canvas Width="160" Height="110">
+                                                                <Rectangle Canvas.Left="24" Canvas.Top="48" Width="112" Height="16" RadiusX="2" RadiusY="2"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Rectangle Canvas.Left="24" Canvas.Top="48" Width="16" Height="40"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="2"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Ellipse Canvas.Left="34" Canvas.Top="51" Width="8" Height="8"
+                                                                         Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
+                                                                <Ellipse Canvas.Left="48" Canvas.Top="51" Width="8" Height="8"
+                                                                         Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.4" />
+                                                                <Rectangle Canvas.Left="70" Canvas.Top="72" Width="44" Height="22" RadiusX="3" RadiusY="3"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <Viewbox Stretch="Uniform">
+                                                            <Canvas Width="160" Height="110">
+                                                                <Rectangle Canvas.Left="48" Canvas.Top="18" Width="64" Height="10"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                                <Rectangle Canvas.Left="40" Canvas.Top="46" Width="80" Height="36" RadiusX="4" RadiusY="4"
+                                                                           Stroke="{StaticResource FurnitureBrush}" StrokeThickness="1.6"
+                                                                           Fill="{StaticResource FurnitureFillBrush}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                    </Grid>
                                                     <ItemsControl ItemsSource="{Binding Devices}"
                                                                   ItemTemplateSelector="{StaticResource OverviewDeviceTemplateSelector}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
-                                                                <views:RoomInteriorPanel />
+                                                                <Canvas />
                                                             </ItemsPanelTemplate>
                                                         </ItemsControl.ItemsPanel>
                                                     </ItemsControl>
-                                                </Grid>
+                                                </views:RoomLayoutPanel>
                                             </Grid>
                                         </Grid>
                                     </Border>

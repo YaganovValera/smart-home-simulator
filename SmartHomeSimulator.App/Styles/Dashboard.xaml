@@ -14,9 +14,7 @@
     <SolidColorBrush x:Key="PlanBrush" Color="#F1F5F9" />
     <SolidColorBrush x:Key="WallBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="FloorBrush" Color="#FAFAF9" />
-    <SolidColorBrush x:Key="LightGlowBrush" Color="#FDE68A" />
     <SolidColorBrush x:Key="CoolBrush" Color="#38BDF8" />
-    <SolidColorBrush x:Key="CoolTintBrush" Color="#E0F2FE" />
     <SolidColorBrush x:Key="FurnitureBrush" Color="#CBD5E1" />
     <SolidColorBrush x:Key="FurnitureFillBrush" Color="#F1F5F9" />
 
